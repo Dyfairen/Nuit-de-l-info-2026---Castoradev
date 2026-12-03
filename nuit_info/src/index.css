@@ -3,9 +3,50 @@
 @font-face {
   font-family: "Montserrat";
   src:
-    url("./assets/fonts/Montserrat/WOFF2/Montserrat-Variable.woff2") format("woff2"),
-    url("./assets/fonts/Montserrat/WOFF2/Montserrat-Regular.woff2") format("woff2");
-  font-weight: 100 900;
+    url("./assets/fonts/Montserrat/WOFF2/Montserrat-Regular.woff2") format("woff2"),
+    url("./assets/fonts/Montserrat/WOFF/Montserrat-Regular.woff") format("woff"),
+    url("./assets/fonts/Montserrat/Montserrat-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Montserrat";
+  src:
+    url("./assets/fonts/Montserrat/WOFF/Montserrat-Medium.woff") format("woff"),
+    url("./assets/fonts/Montserrat/Montserrat-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Montserrat";
+  src:
+    url("./assets/fonts/Montserrat/WOFF/Montserrat-SemiBold.woff") format("woff"),
+    url("./assets/fonts/Montserrat/Montserrat-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Montserrat";
+  src:
+    url("./assets/fonts/Montserrat/WOFF/Montserrat-Bold.woff") format("woff"),
+    url("./assets/fonts/Montserrat/Montserrat-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Montserrat";
+  src:
+    url("./assets/fonts/Montserrat/WOFF/Montserrat-Bold.woff") format("woff"),
+    url("./assets/fonts/Montserrat/Montserrat-Bold.ttf") format("truetype");
+  font-weight: 800;
   font-style: normal;
   font-display: swap;
 }
@@ -39,11 +80,30 @@
 :root {
   color-scheme: dark;
   --header-height: 4.5rem;
+
+  /* Variables CSS disponibles partout (y compris var(--color-museum-*)) */
+  --color-museum-bg: #0b0f19;
+  --color-museum-surface: #121826;
+  --color-museum-elevated: #1a2234;
+  --color-museum-border: #28324a;
+  --color-museum-text: #f3f4f6;
+  --color-museum-muted: #9ca3af;
+  --color-museum-gold: #f59e0b;
+  --color-museum-gold-light: #fbbf24;
+  --color-museum-gold-dark: #d97706;
+  --color-museum-emerald: #10b981;
+  --color-museum-crimson: #ef4444;
+
+  --color-rarity-commune: #9ca3af;
+  --color-rarity-rare: #3b82f6;
+  --color-rarity-epique: #a855f7;
+  --color-rarity-legendaire: #f59e0b;
+  --color-rarity-mythique: #ef4444;
 }
 
 @layer base {
   html {
-    font-family: var(--font-sans);
+    font-family: var(--tw-font-sans);
     background-color: var(--color-museum-bg);
     color: var(--color-museum-text);
     scroll-behavior: smooth;
@@ -54,12 +114,20 @@
   body {
     margin: 0;
     min-height: 100dvh;
+    font-family: var(--tw-font-sans);
     background-color: var(--color-museum-bg);
     background-image:
       radial-gradient(ellipse 80% 50% at 50% -15%, rgba(245, 158, 11, 0.12), transparent),
       radial-gradient(ellipse 60% 40% at 85% 100%, rgba(59, 130, 246, 0.08), transparent);
     background-attachment: fixed;
     line-height: 1.6;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
   }
 
   #root {
