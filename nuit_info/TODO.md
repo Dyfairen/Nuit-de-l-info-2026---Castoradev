@@ -7,7 +7,7 @@ Feuille de route pour le développement de l'application web (**Les castordevs**
 ## 1. Socle technique & Données
 
 - [ ] **Compléter les dépendances du projet** (`package.json`)
-  - [ ] Installer `react-router-dom` et `react-helmet-async` (déjà importés dans `src/App.tsx` et `src/main.tsx`).
+  - [x] Installer `react-router-dom` et `react-helmet-async` (déjà importés dans `src/App.tsx` et `src/main.tsx`).
   - [ ] Choisir la solution de persistance (backend dédié dans Docker avec SQLite/PostgreSQL + API REST, ou stockage local / API légère selon l'architecture retenue).
 - [ ] **Modéliser le catalogue de cartes**
   - [ ] Définir la structure d'une carte (`id`, `nom`, `description`, `année / période`, `catégorie`, `rareté`, `illustration`, `valeurPointsDefausse`, `statistiques`).
@@ -21,16 +21,16 @@ Feuille de route pour le développement de l'application web (**Les castordevs**
 
 ## 2. Docker & Déploiement
 
-- [ ] **Conteneuriser l'application**
-  - [ ] Ajouter un fichier `.dockerignore` (`node_modules`, `dist`, `.git`, etc.).
-  - [ ] Créer un `Dockerfile` multi-stage :
+- [x] **Conteneuriser l'application**
+  - [x] Ajouter un fichier `.dockerignore` (`node_modules`, `dist`, `.git`, etc.).
+  - [x] Créer un `Dockerfile` multi-stage :
     - Stage 1 (`build`) : image Node pour `npm ci` et `npm run build`.
     - Stage 2 (`serve`) : image légère (ex. `nginx:alpine`) servant le dossier `dist/`.
-  - [ ] Configurer Nginx (`nginx.conf`) avec fallback SPA (`try_files $uri $uri/ /index.html;`) pour que les routes React Router (`/login`, `/gacha`, `/casino`, `/collection`) fonctionnent au rechargement.
+  - [x] Configurer Nginx (`nginx.conf`) avec fallback SPA (`try_files $uri $uri/ /index.html;`) pour que les routes React Router (`/login`, `/gacha`, `/casino`, `/collection`) fonctionnent au rechargement.
 - [ ] **Orchestration (`docker-compose.yml`)**
-  - [ ] Exposer le conteneur frontend sur un port dédié (ex. `8080:80`).
-  - [ ] Ajouter le service backend + volume persistant si une API/BDD est ajoutée pour l'auth, les cooldowns et les collections.
-  - [ ] Vérifier le démarrage complet via `docker compose up --build`.
+  - [x] Exposer le conteneur frontend sur un port dédié (ex. `8080:80`).
+  - [ ] Ajouter le service backend + volume persistant si une API/BDD est ajoutée pour l'auth, les cooldowns et les collections. *(squelette commenté prêt dans `docker-compose.yml`)*
+  - [ ] Vérifier le démarrage complet via `docker compose up --build`. *(bloqué tant que `npm run build` échoue : imports/variables inutilisés dans `Header.tsx` et `Footer.tsx`)*
 
 ---
 

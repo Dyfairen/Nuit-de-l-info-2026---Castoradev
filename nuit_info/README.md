@@ -85,6 +85,20 @@ npm run lint
 npm run preview
 ```
 
+### Lancement avec Docker
+
+L'image est construite en deux étapes : Node (`npm ci` + `npm run build`) puis Nginx (`nginx:alpine`) qui sert le dossier `dist/` avec un fallback SPA pour les routes React Router.
+
+```bash
+# Construire et démarrer le conteneur
+docker compose up --build -d
+
+# L'application est disponible sur http://localhost:8080
+
+# Arrêter le conteneur
+docker compose down
+```
+
 ---
 
 ## Structure du projet
