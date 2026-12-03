@@ -40,10 +40,10 @@ Feuille de route pour le développement de l'application web (**Les castordevs**
 ## 3. Pages à développer
 
 ### Page d'accueil (`/`)
-- [ ] Concevoir la landing page présentant le concept (*Musée des réussites de l'Humanité* + collection de cartes Gacha & Casino).
-- [ ] Mettre en avant les fonctionnalités principales (tirage gratuit périodique, machine à sous, collection).
-- [ ] Ajouter les appels à l'action (bouton vers `/login` si déconnecté, ou accès rapide vers `/gacha`, `/casino`, `/collection` si connecté).
-- [ ] Mettre à jour `src/components/Header.tsx`, `src/components/Footer.tsx` et les routes dans `src/App.tsx`.
+- [x] Concevoir la landing page présentant le concept (*Musée des réussites de l'Humanité* + collection de cartes Gacha & Casino).
+- [x] Mettre en avant les fonctionnalités principales (tirage gratuit périodique, machine à sous, collection).
+- [x] Ajouter les appels à l'action (bouton vers `/login` si déconnecté, ou accès rapide vers `/gacha`, `/casino`, `/collection` si connecté).
+- [x] Mettre à jour `src/components/Header.tsx`, `src/components/Footer.tsx` et les routes dans `src/App.tsx`.
 
 ### Page de login (`/login`)
 - [ ] Créer le formulaire de connexion (et éventuellement inscription / création rapide de profil).

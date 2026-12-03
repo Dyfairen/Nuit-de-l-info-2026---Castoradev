@@ -200,7 +200,7 @@ export default function Gacha() {
         </Helmet>
 
         <div className="page-container">
-          <section className="museum-panel tw:mx-auto tw:max-w-xl tw:p-6 sm:tw:p-8">
+          <section className="museum-panel tw:mx-auto tw:max-w-xl tw:p-6 tw:sm:p-8">
             <span className="tw:inline-flex tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-[var(--color-museum-accent-light)]/35 tw:bg-[var(--color-museum-accent)]/20 tw:px-3.5 tw:py-1 tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-accent-light)]">
               Accès joueur requis
             </span>
@@ -298,7 +298,7 @@ export default function Gacha() {
 
       <div className="page-container">
         {/* En-tête + barre de statut joueur */}
-        <header className="tw:mb-8 tw:flex tw:flex-col tw:gap-5 lg:tw:flex-row lg:tw:items-end lg:tw:justify-between">
+        <header className="tw:mb-8 tw:flex tw:flex-col tw:gap-5 tw:lg:flex-row tw:lg:items-end tw:lg:justify-between">
           <div>
             <span className="tw:inline-flex tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-[var(--color-museum-accent-light)]/35 tw:bg-[var(--color-museum-accent)]/20 tw:px-3.5 tw:py-1 tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-accent-light)]">
               Tirage encyclopédique · Gratuit toutes les 4 h
@@ -334,10 +334,10 @@ export default function Gacha() {
           </div>
         </header>
 
-        <div className="tw:grid tw:grid-cols-1 tw:gap-8 lg:tw:grid-cols-12">
+        <div className="tw:grid tw:grid-cols-1 tw:gap-8 tw:lg:grid-cols-12">
           {/* Colonne principale : Pack / Révélation / Cooldown */}
-          <section aria-label="Zone de tirage Wikimaster" className="lg:tw:col-span-7">
-            <div className="museum-panel tw:relative tw:overflow-hidden tw:p-6 sm:tw:p-8">
+          <section aria-label="Zone de tirage Wikimaster" className="tw:lg:col-span-7">
+            <div className="museum-panel tw:relative tw:overflow-hidden tw:p-6 tw:sm:p-8">
               {/* Annonce accessible des changements d'état */}
               <div className="tw:sr-only" aria-live="polite">
                 {phase === "opening" && "Ouverture du pack Wikimaster en cours…"}
@@ -565,7 +565,7 @@ export default function Gacha() {
           </section>
 
           {/* Colonne latérale : Table des probabilités Wikimaster & Progression */}
-          <aside aria-label="Probabilités et progression" className="tw:space-y-6 lg:tw:col-span-5">
+          <aside aria-label="Probabilités et progression" className="tw:space-y-6 tw:lg:col-span-5">
             <section className="museum-panel tw:p-6">
               <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
                 <h2 className="tw:text-base tw:font-bold tw:text-white">
@@ -581,7 +581,7 @@ export default function Gacha() {
               </p>
 
               <div className="tw:mt-4 tw:overflow-hidden tw:rounded-xl tw:border tw:border-[var(--color-museum-border)]">
-                <table className="tw:w-full tw:border-collapse tw:text-left tw:text-xs sm:tw:text-sm">
+                <table className="tw:w-full tw:border-collapse tw:text-left tw:text-xs tw:sm:text-sm">
                   <thead className="tw:bg-[var(--color-museum-elevated)] tw:text-[11px] tw:uppercase tw:tracking-wider tw:text-white">
                     <tr>
                       <th scope="col" className="tw:px-3 tw:py-2.5">
@@ -660,7 +660,7 @@ export default function Gacha() {
                 </div>
               </div>
 
-              <div className="tw:mt-5 tw:grid tw:grid-cols-1 tw:gap-2.5 sm:tw:grid-cols-2">
+              <div className="tw:mt-5 tw:grid tw:grid-cols-1 tw:gap-2.5 tw:sm:grid-cols-2">
                 <Link to="/collection" className="btn btn-secondary tw:w-full">
                   Ouvrir l&apos;album
                 </Link>

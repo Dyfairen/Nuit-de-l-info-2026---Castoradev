@@ -75,14 +75,14 @@ export default function Header() {
 
   return (
     <header className="tw:sticky tw:top-0 tw:z-40 tw:border-b tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/90 tw:backdrop-blur-md">
-      <div className="tw:mx-auto tw:flex tw:h-[var(--header-height)] tw:max-w-7xl tw:items-center tw:justify-between tw:gap-4 tw:px-4 sm:tw:px-6 lg:tw:px-8">
+      <div className="tw:mx-auto tw:flex tw:h-[var(--header-height)] tw:max-w-7xl tw:items-center tw:justify-between tw:gap-4 tw:px-4 tw:sm:px-6 tw:lg:px-8">
         {/* Identité du site */}
         <Link
           to="/"
           className="tw:group tw:flex tw:items-center tw:gap-3 tw:rounded-lg tw:py-1 tw:no-underline"
         >
           <span
-            className="tw:flex tw:h-10 tw:w-10 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-xl tw:border tw:border-[var(--color-museum-accent-light)]/40 tw:bg-[var(--color-museum-accent)]/25 tw:text-[var(--color-museum-accent-light)] tw:transition-colors group-hover:tw:bg-[var(--color-museum-accent)]/40"
+            className="tw:flex tw:h-10 tw:w-10 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-xl tw:border tw:border-[var(--color-museum-accent-light)]/40 tw:bg-[var(--color-museum-accent)]/25 tw:text-[var(--color-museum-accent-light)] tw:transition-colors tw:group-hover:bg-[var(--color-museum-accent)]/40"
             aria-hidden="true"
           >
             <svg viewBox="0 0 24 24" className="tw:h-5 tw:w-5" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -90,7 +90,7 @@ export default function Header() {
             </svg>
           </span>
           <span className="tw:flex tw:flex-col">
-            <span className="tw:text-sm tw:font-extrabold tw:tracking-tight tw:text-white sm:tw:text-base">
+            <span className="tw:text-sm tw:font-extrabold tw:tracking-tight tw:text-white tw:sm:text-base">
               Musée des réussites
             </span>
             <span className="tw:text-[11px] tw:font-medium tw:text-[var(--color-museum-muted)]">
@@ -100,7 +100,7 @@ export default function Header() {
         </Link>
 
         {/* Navigation bureau */}
-        <nav aria-label="Navigation principale" className="tw:hidden md:tw:flex md:tw:items-center md:tw:gap-1">
+        <nav aria-label="Navigation principale" className="tw:hidden tw:md:flex tw:md:items-center tw:md:gap-1">
           {NAV_ITEMS.map((item) => {
             const isActive = location.pathname === item.path;
             return (
@@ -111,7 +111,7 @@ export default function Header() {
                 className={`tw:rounded-lg tw:px-3.5 tw:py-2 tw:text-sm tw:font-semibold tw:no-underline tw:transition-colors ${
                   isActive
                     ? "tw:bg-[var(--color-museum-accent)]/25 tw:text-[var(--color-museum-accent-light)] tw:ring-1 tw:ring-[var(--color-museum-accent-light)]/40"
-                    : "tw:text-[var(--color-museum-muted)] hover:tw:bg-white/5 hover:tw:text-white"
+                    : "tw:text-[var(--color-museum-muted)] tw:hover:bg-white/5 tw:hover:text-white"
                 }`}
               >
                 {item.label}
@@ -122,7 +122,7 @@ export default function Header() {
 
         {/* Zone utilisateur bureau + bouton menu mobile */}
         <div className="tw:flex tw:items-center tw:gap-2.5">
-          <div className="tw:hidden md:tw:flex md:tw:items-center md:tw:gap-3">
+          <div className="tw:hidden tw:md:flex tw:md:items-center tw:md:gap-3">
             {profile ? (
               <>
                 <span className="points-pill" title="Solde de points virtuels">
@@ -155,7 +155,7 @@ export default function Header() {
             onClick={() =>
               setMenuOpenPath((prev) => (prev === location.pathname ? null : location.pathname))
             }
-            className="tw:inline-flex tw:h-11 tw:w-11 tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] tw:text-white hover:tw:border-[var(--color-museum-accent-light)]/50 md:tw:hidden"
+            className="tw:inline-flex tw:h-11 tw:w-11 tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] tw:text-white tw:hover:border-[var(--color-museum-accent-light)]/50 tw:md:hidden"
           >
             <svg viewBox="0 0 24 24" className="tw:h-5 tw:w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               {menuOpen ? (
@@ -172,7 +172,7 @@ export default function Header() {
       {menuOpen && (
         <div
           id="mobile-nav"
-          className="tw:border-t tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] tw:px-4 tw:py-4 md:tw:hidden"
+          className="tw:border-t tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] tw:px-4 tw:py-4 tw:md:hidden"
         >
           <nav aria-label="Navigation mobile" className="tw:flex tw:flex-col tw:gap-1.5">
             {NAV_ITEMS.map((item) => {
@@ -185,7 +185,7 @@ export default function Header() {
                   className={`tw:flex tw:min-h-11 tw:items-center tw:rounded-lg tw:px-3.5 tw:text-sm tw:font-semibold tw:no-underline ${
                     isActive
                       ? "tw:bg-[var(--color-museum-accent)]/25 tw:text-[var(--color-museum-accent-light)]"
-                      : "tw:text-[var(--color-museum-text)] hover:tw:bg-white/5"
+                      : "tw:text-[var(--color-museum-text)] tw:hover:bg-white/5"
                   }`}
                 >
                   {item.label}
@@ -204,7 +204,7 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
-                  className="btn btn-secondary tw:w-full sm:tw:w-auto"
+                  className="btn btn-secondary tw:w-full tw:sm:w-auto"
                 >
                   Déconnexion
                 </button>

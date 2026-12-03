@@ -74,7 +74,7 @@ export default function MuseumCard({
     <article
       aria-label={`Carte ${card.nom}, rareté ${rarity.label}`}
       style={{ boxShadow: frame.glowStyle }}
-      className={`tw:relative tw:mx-auto tw:w-full tw:max-w-sm tw:overflow-hidden tw:rounded-2xl tw:border-2 tw:bg-[var(--color-museum-surface)] tw:p-4 sm:tw:p-5 ${frame.borderClass} ${
+      className={`tw:relative tw:mx-auto tw:w-full tw:max-w-sm tw:overflow-hidden tw:rounded-2xl tw:border-2 tw:bg-[var(--color-museum-surface)] tw:p-4 tw:sm:p-5 ${frame.borderClass} ${
         animateReveal ? "wikimaster-card-reveal" : ""
       }`}
     >
@@ -125,7 +125,7 @@ export default function MuseumCard({
           aria-hidden="true"
         />
         <span
-          className="tw:relative tw:text-6xl tw:drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)] sm:tw:text-7xl"
+          className="tw:relative tw:text-6xl tw:drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)] tw:sm:text-7xl"
           role="img"
           aria-label={card.nom}
         >
