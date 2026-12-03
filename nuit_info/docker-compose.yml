@@ -1,0 +1,22 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: castordevs/nuit-info-frontend:latest
+    container_name: nuit-info-frontend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  # Service backend à ajouter quand l'API / BDD sera choisie (auth, cooldowns, collections) :
+  # backend:
+  #   build: ./backend
+  #   environment:
+  #     - DATABASE_URL=file:/data/app.db
+  #   volumes:
+  #     - backend-data:/data
+  #   restart: unless-stopped
+
+# volumes:
+#   backend-data:
