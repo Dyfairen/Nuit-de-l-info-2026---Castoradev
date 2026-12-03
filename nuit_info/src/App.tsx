@@ -3,7 +3,8 @@ import { lazy, Suspense, useEffect } from "react";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 
-const Exemple = lazy(() => import("./Exemple"));
+const Exemple = lazy(() => import("./pages/Exemple"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 
 function ScrollToTop() {
