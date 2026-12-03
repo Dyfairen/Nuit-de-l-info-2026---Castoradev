@@ -1,10 +1,12 @@
 export default function Exemple() {
   return (
-    <div className="tw:mx-auto tw:max-w-3xl tw:px-4 tw:py-12">
-      <h1 className="tw:text-3xl tw:font-bold tw:text-gray-900">Exemple</h1>
-      <p className="tw:mt-4 tw:text-gray-600">
-        Ceci est une page d&apos;exemple.
-      </p>
+    <div className="page-container">
+      <div className="museum-panel tw:mx-auto tw:max-w-3xl tw:p-8">
+        <h1 className="page-title">Exemple</h1>
+        <p className="page-subtitle">
+          Ceci est une page d&apos;exemple utilisant le gabarit et le CSS commun du musée.
+        </p>
+      </div>
     </div>
   );
 }

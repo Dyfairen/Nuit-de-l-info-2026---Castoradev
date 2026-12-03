@@ -22,16 +22,18 @@ Feuille de route pour le développement de l'application web (**Les castordevs**
 
 ## 2. Docker & Déploiement
 
-- [ ] **Conteneuriser l'application**
-  - [ ] Ajouter un fichier `.dockerignore` (`node_modules`, `dist`, `.git`, etc.).
-  - [ ] Créer un `Dockerfile` multi-stage :
+> **État de vérification (branche `main`) :** Aucun fichier Docker n'est encore présent sur `main`. Une première implémentation existe sur la branche distante `origin/docker` (`43cd250`, non mergée dans `main`) et le build reste bloqué par des erreurs TypeScript dans `Header.tsx` et `Footer.tsx`.
+
+- [ ] **Conteneuriser l'application** *(ébauché sur `origin/docker`, à merger dans `main`)*
+  - [ ] Ajouter un fichier `.dockerignore` (`node_modules`, `dist`, `.git`, etc.). *(présent sur `origin/docker`)*
+  - [ ] Créer un `Dockerfile` multi-stage : *(présent sur `origin/docker` : `node:24-alpine` → `nginx:alpine` + healthcheck)*
     - Stage 1 (`build`) : image Node pour `npm ci` et `npm run build`.
     - Stage 2 (`serve`) : image légère (ex. `nginx:alpine`) servant le dossier `dist/`.
-  - [ ] Configurer Nginx (`nginx.conf`) avec fallback SPA (`try_files $uri $uri/ /index.html;`) pour que les routes React Router (`/login`, `/gacha`, `/casino`, `/collection`) fonctionnent au rechargement.
-- [ ] **Orchestration (`docker-compose.yml`)**
-  - [ ] Exposer le conteneur frontend sur un port dédié (ex. `8080:80`).
-  - [ ] Ajouter le service backend + volume persistant si une API/BDD est ajoutée pour l'auth, les cooldowns et les collections.
-  - [ ] Vérifier le démarrage complet via `docker compose up --build`.
+  - [ ] Configurer Nginx (`nginx.conf`) avec fallback SPA (`try_files $uri $uri/ /index.html;`) pour que les routes React Router (`/login`, `/gacha`, `/casino`, `/collection`) fonctionnent au rechargement. *(présent sur `origin/docker`)*
+- [ ] **Orchestration (`docker-compose.yml`)** *(ébauché sur `origin/docker`, à merger dans `main`)*
+  - [ ] Exposer le conteneur frontend sur un port dédié (ex. `8080:80`). *(configuré sur `origin/docker`)*
+  - [ ] Ajouter le service backend + volume persistant si une API/BDD est ajoutée pour l'auth, les cooldowns et les collections. *(squelette commenté sur `origin/docker` ; persistance actuelle via `localStorage`)*
+  - [ ] Vérifier le démarrage complet via `docker compose up --build`. *(non validé : absent de `main` et `npm run build` échoue sur des imports/variables inutilisés dans `src/components/Header.tsx` et `src/components/Footer.tsx`)*
 
 ---
 

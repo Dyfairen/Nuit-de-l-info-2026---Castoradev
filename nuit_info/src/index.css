@@ -1,2 +1,331 @@
-/* src/index.css */
+/* src/index.css — Feuille de style commune (Musée des réussites de l'Humanité) */
+
+@font-face {
+  font-family: "Montserrat";
+  src:
+    url("./assets/fonts/Montserrat/WOFF2/Montserrat-Variable.woff2") format("woff2"),
+    url("./assets/fonts/Montserrat/WOFF2/Montserrat-Regular.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @import "tailwindcss" prefix(tw);
+
+@theme {
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Palette Musée & Casino */
+  --color-museum-bg: #0b0f19;
+  --color-museum-surface: #121826;
+  --color-museum-elevated: #1a2234;
+  --color-museum-border: #28324a;
+  --color-museum-text: #f3f4f6;
+  --color-museum-muted: #9ca3af;
+  --color-museum-gold: #f59e0b;
+  --color-museum-gold-light: #fbbf24;
+  --color-museum-gold-dark: #d97706;
+  --color-museum-emerald: #10b981;
+  --color-museum-crimson: #ef4444;
+
+  /* Raretés (cohérentes avec src/data/rarities.ts) */
+  --color-rarity-commune: #9ca3af;
+  --color-rarity-rare: #3b82f6;
+  --color-rarity-epique: #a855f7;
+  --color-rarity-legendaire: #f59e0b;
+  --color-rarity-mythique: #ef4444;
+}
+
+:root {
+  color-scheme: dark;
+  --header-height: 4.5rem;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-museum-bg);
+    color: var(--color-museum-text);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-museum-bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(245, 158, 11, 0.12), transparent),
+      radial-gradient(ellipse 60% 40% at 85% 100%, rgba(59, 130, 246, 0.08), transparent);
+    background-attachment: fixed;
+    line-height: 1.6;
+  }
+
+  #root {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  ::selection {
+    background-color: rgba(245, 158, 11, 0.3);
+    color: #ffffff;
+  }
+
+  /* Accessibilité : indicateur de focus bien visible au clavier */
+  :focus-visible {
+    outline: 2px solid var(--color-museum-gold-light);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+}
+
+@layer components {
+  /* Conteneur principal partagé par toutes les pages */
+  .page-container {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+    padding-block: 2rem;
+  }
+
+  @media (min-width: 640px) {
+    .page-container {
+      padding-inline: 1.5rem;
+      padding-block: 2.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .page-container {
+      padding-inline: 2rem;
+      padding-block: 3rem;
+    }
+  }
+
+  /* Panneaux et cartes du musée */
+  .museum-panel {
+    background-color: rgba(18, 24, 38, 0.9);
+    border: 1px solid var(--color-museum-border);
+    border-radius: 1rem;
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+  }
+
+  .museum-card {
+    background-color: var(--color-museum-surface);
+    border: 1px solid var(--color-museum-border);
+    border-radius: 0.875rem;
+    transition:
+      transform 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .museum-card:hover {
+    border-color: rgba(245, 158, 11, 0.45);
+    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.65);
+  }
+
+  /* Titre de page standard */
+  .page-title {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-weight: 800;
+    color: #ffffff;
+  }
+
+  .page-subtitle {
+    margin-top: 0.5rem;
+    color: var(--color-museum-muted);
+    font-size: 1rem;
+  }
+
+  /* Boutons communs (cible tactile >= 44px pour l'accessibilité) */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.625rem;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      transform 120ms ease;
+    text-decoration: none;
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-primary {
+    background-color: var(--color-museum-gold);
+    color: #0b0f19;
+    border: 1px solid transparent;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-museum-gold-light);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn-secondary {
+    background-color: var(--color-museum-elevated);
+    color: var(--color-museum-text);
+    border: 1px solid var(--color-museum-border);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: rgba(245, 158, 11, 0.5);
+    background-color: #222d44;
+  }
+
+  .btn-ghost {
+    background-color: transparent;
+    color: var(--color-museum-muted);
+    border: 1px solid transparent;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    color: var(--color-museum-text);
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .btn-danger {
+    background-color: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background-color: rgba(239, 68, 68, 0.24);
+    color: #fee2e2;
+    border-color: rgba(239, 68, 68, 0.7);
+  }
+
+  /* Champs de formulaire communs (login, filtres collection, casino) */
+  .form-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-museum-text);
+    margin-bottom: 0.375rem;
+  }
+
+  .form-input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.625rem;
+    background-color: var(--color-museum-bg);
+    border: 1px solid var(--color-museum-border);
+    color: var(--color-museum-text);
+    font-size: 0.9375rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .form-input::placeholder {
+    color: #6b7280;
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--color-museum-gold);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+  }
+
+  .form-error {
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+    color: #fca5a5;
+  }
+
+  /* Badges de rareté (alignés sur src/data/rarities.ts) */
+  .rarity-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.2rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border: 1px solid currentColor;
+  }
+
+  .rarity-commune {
+    color: #d1d5db;
+    background-color: rgba(156, 163, 175, 0.14);
+  }
+
+  .rarity-rare {
+    color: #60a5fa;
+    background-color: rgba(59, 130, 246, 0.16);
+  }
+
+  .rarity-epique {
+    color: #c084fc;
+    background-color: rgba(168, 85, 247, 0.16);
+  }
+
+  .rarity-legendaire {
+    color: #fbbf24;
+    background-color: rgba(245, 158, 11, 0.16);
+  }
+
+  .rarity-mythique {
+    color: #f87171;
+    background-color: rgba(239, 68, 68, 0.16);
+  }
+
+  /* Badge de points / jetons casino */
+  .points-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+    background-color: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: var(--color-museum-gold-light);
+    font-size: 0.875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Sobriété & accessibilité : respect des préférences utilisateur */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

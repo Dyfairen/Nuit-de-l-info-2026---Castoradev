@@ -4,28 +4,36 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 
 const Exemple = lazy(() => import("./pages/Exemple"));
+const MentionsLegales = lazy(() => import("./pages/MentionsLegales"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-
 
 function ScrollToTop() {
   const location = useLocation();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (location.hash) {
+      const targetId = location.hash.slice(1);
+      const element = document.getElementById(targetId);
+      if (element) {
+        element.scrollIntoView();
+        return;
+      }
+    }
 
+    window.scrollTo(0, 0);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
     const handleLinkClick = (e: MouseEvent) => {
-      const target = e.target as HTMLAnchorElement;
-      if (target.tagName === "A" && target.href === window.location.href) {
+      const anchor = (e.target as HTMLElement | null)?.closest("a");
+      if (anchor && anchor.href === window.location.href && !anchor.hash) {
         window.scrollTo(0, 0);
       }
     };
 
     document.addEventListener("click", handleLinkClick);
-
-    return () => {
-      document.removeEventListener("click", handleLinkClick);
-    };
-  }, [location.pathname]);
+    return () => document.removeEventListener("click", handleLinkClick);
+  }, []);
 
   return null;
 }
@@ -37,7 +45,10 @@ function ScrollToTop() {
 function Layout() {
   return (
     <>
-      <a href="#main" className="tw:sr-only tw:focus:not-sr-only tw:focus:absolute tw:focus:z-50 tw:focus:p-3 tw:focus:bg-white tw:focus:text-blue-600 tw:focus:underline">
+      <a
+        href="#main"
+        className="tw:sr-only tw:focus:not-sr-only tw:focus:fixed tw:focus:left-4 tw:focus:top-4 tw:focus:z-50 tw:focus:rounded-lg tw:focus:bg-[var(--color-museum-gold)] tw:focus:px-4 tw:focus:py-2.5 tw:focus:text-sm tw:focus:font-bold tw:focus:text-[#0b0f19] tw:focus:shadow-lg"
+      >
         Aller au contenu principal
       </a>
       <Header />
@@ -53,10 +64,10 @@ function PageFallback() {
   return (
     <div className="tw:flex tw:min-h-[50vh] tw:flex-col tw:items-center tw:justify-center tw:gap-4">
       <div
-        className="tw:h-10 tw:w-10 tw:animate-spin tw:rounded-full tw:border-4 tw:border-gray-200 tw:border-t-blue-500"
+        className="tw:h-10 tw:w-10 tw:animate-spin tw:rounded-full tw:border-4 tw:border-[var(--color-museum-border)] tw:border-t-[var(--color-museum-gold)]"
         aria-hidden="true"
       />
-      <p className="tw:text-gray-500">Chargement de la page…</p>
+      <p className="tw:text-sm tw:text-[var(--color-museum-muted)]">Chargement de la page…</p>
     </div>
   );
 }
@@ -67,12 +78,13 @@ function App() {
       <ScrollToTop />
       <Suspense fallback={<PageFallback />}>
         <Routes>
-        {/* Pages existantes : affichées avec le header et le footer */}
-        <Route element={<Layout />}>
-          <Route path="/exemple" element={<Exemple />} />
-        </Route>
-        {/* Catch-all : toute URL inconnue renvoie la page 404 (sans header/footer) */}
-        <Route path="*" element={<NotFound />} />
+          {/* Pages existantes : affichées avec le header et le footer */}
+          <Route element={<Layout />}>
+            <Route path="/exemple" element={<Exemple />} />
+            <Route path="/mentions-legales" element={<MentionsLegales />} />
+          </Route>
+          {/* Catch-all : toute URL inconnue renvoie la page 404 (sans header/footer) */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </BrowserRouter>
