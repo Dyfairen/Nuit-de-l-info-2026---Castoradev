@@ -73,7 +73,7 @@ export default function MentionsLegales() {
       <div className="page-container">
         {/* En-tête de page */}
         <header className="tw:mb-8">
-          <div className="tw:inline-flex tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-[var(--color-museum-gold)]/35 tw:bg-[var(--color-museum-gold)]/10 tw:px-3.5 tw:py-1 tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-gold-light)]">
+          <div className="tw:inline-flex tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-[var(--color-museum-accent-light)]/35 tw:bg-[var(--color-museum-accent)]/20 tw:px-3.5 tw:py-1 tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-accent-light)]">
             Conforme by design
           </div>
           <h1 className="page-title tw:mt-3">Mentions légales &amp; Confidentialité</h1>
@@ -97,7 +97,7 @@ export default function MentionsLegales() {
               aria-label="Sommaire des mentions légales"
               className="museum-panel tw:p-5 lg:tw:sticky lg:tw:top-24"
             >
-              <h2 className="tw:text-sm tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-gold-light)]">
+              <h2 className="tw:text-sm tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-accent-light)]">
                 Sommaire
               </h2>
               <ul className="tw:mt-3 tw:list-none tw:space-y-1.5 tw:p-0">
@@ -239,7 +239,7 @@ export default function MentionsLegales() {
                     <p className="tw:text-[var(--color-museum-muted)]">
                       Profil actif détecté :{" "}
                       <strong className="tw:text-white">{profile.pseudo}</strong> ·{" "}
-                      <span className="tw:text-[var(--color-museum-gold-light)]">
+                      <span className="tw:text-[var(--color-museum-accent-light)]">
                         {profile.points} pts
                       </span>{" "}
                       · {stats.decouvertes}/{stats.total} cartes découvertes ({stats.doublons}{" "}
@@ -278,7 +278,7 @@ export default function MentionsLegales() {
                     Aucun profil connecté actuellement dans ce navigateur.{" "}
                     <Link
                       to="/login"
-                      className="tw:font-semibold tw:text-[var(--color-museum-gold-light)] tw:underline"
+                      className="tw:font-semibold tw:text-[var(--color-museum-accent-light)] tw:underline"
                     >
                       Se connecter ou créer un profil
                     </Link>
@@ -358,7 +358,7 @@ export default function MentionsLegales() {
                             <td className="tw:px-4 tw:py-3 tw:font-semibold tw:text-white">
                               {Math.round(rarity.tauxGacha * 100)} %
                             </td>
-                            <td className="tw:px-4 tw:py-3 tw:text-[var(--color-museum-gold-light)]">
+                            <td className="tw:px-4 tw:py-3 tw:text-[var(--color-museum-accent-light)]">
                               +{rarity.valeurPointsDefausse} pts
                             </td>
                           </tr>

@@ -82,7 +82,7 @@ export default function Header() {
           className="tw:group tw:flex tw:items-center tw:gap-3 tw:rounded-lg tw:py-1 tw:no-underline"
         >
           <span
-            className="tw:flex tw:h-10 tw:w-10 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-xl tw:border tw:border-[var(--color-museum-gold)]/40 tw:bg-[var(--color-museum-gold)]/15 tw:text-[var(--color-museum-gold-light)] tw:transition-colors group-hover:tw:bg-[var(--color-museum-gold)]/25"
+            className="tw:flex tw:h-10 tw:w-10 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-xl tw:border tw:border-[var(--color-museum-accent-light)]/40 tw:bg-[var(--color-museum-accent)]/25 tw:text-[var(--color-museum-accent-light)] tw:transition-colors group-hover:tw:bg-[var(--color-museum-accent)]/40"
             aria-hidden="true"
           >
             <svg viewBox="0 0 24 24" className="tw:h-5 tw:w-5" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -110,7 +110,7 @@ export default function Header() {
                 aria-current={isActive ? "page" : undefined}
                 className={`tw:rounded-lg tw:px-3.5 tw:py-2 tw:text-sm tw:font-semibold tw:no-underline tw:transition-colors ${
                   isActive
-                    ? "tw:bg-[var(--color-museum-gold)]/15 tw:text-[var(--color-museum-gold-light)] tw:ring-1 tw:ring-[var(--color-museum-gold)]/40"
+                    ? "tw:bg-[var(--color-museum-accent)]/25 tw:text-[var(--color-museum-accent-light)] tw:ring-1 tw:ring-[var(--color-museum-accent-light)]/40"
                     : "tw:text-[var(--color-museum-muted)] hover:tw:bg-white/5 hover:tw:text-white"
                 }`}
               >
@@ -155,7 +155,7 @@ export default function Header() {
             onClick={() =>
               setMenuOpenPath((prev) => (prev === location.pathname ? null : location.pathname))
             }
-            className="tw:inline-flex tw:h-11 tw:w-11 tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] tw:text-white hover:tw:border-[var(--color-museum-gold)]/50 md:tw:hidden"
+            className="tw:inline-flex tw:h-11 tw:w-11 tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] tw:text-white hover:tw:border-[var(--color-museum-accent-light)]/50 md:tw:hidden"
           >
             <svg viewBox="0 0 24 24" className="tw:h-5 tw:w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               {menuOpen ? (
@@ -184,7 +184,7 @@ export default function Header() {
                   aria-current={isActive ? "page" : undefined}
                   className={`tw:flex tw:min-h-11 tw:items-center tw:rounded-lg tw:px-3.5 tw:text-sm tw:font-semibold tw:no-underline ${
                     isActive
-                      ? "tw:bg-[var(--color-museum-gold)]/15 tw:text-[var(--color-museum-gold-light)]"
+                      ? "tw:bg-[var(--color-museum-accent)]/25 tw:text-[var(--color-museum-accent-light)]"
                       : "tw:text-[var(--color-museum-text)] hover:tw:bg-white/5"
                   }`}
                 >

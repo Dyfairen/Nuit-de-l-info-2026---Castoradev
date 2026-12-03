@@ -49,7 +49,7 @@ export default function Footer() {
 
           {/* Navigation */}
           <nav aria-label="Navigation du pied de page">
-            <h2 className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-gold-light)]">
+            <h2 className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-accent-light)]">
               Explorer le musée
             </h2>
             <ul className="tw:mt-3 tw:space-y-2 tw:p-0 tw:list-none">
@@ -62,7 +62,7 @@ export default function Footer() {
                       aria-current={isActive ? "page" : undefined}
                       className={`tw:inline-block tw:py-0.5 tw:text-sm tw:no-underline tw:transition-colors ${
                         isActive
-                          ? "tw:font-semibold tw:text-[var(--color-museum-gold-light)]"
+                          ? "tw:font-semibold tw:text-[var(--color-museum-accent-light)]"
                           : "tw:text-[var(--color-museum-muted)] hover:tw:text-white"
                       }`}
                     >
@@ -76,7 +76,7 @@ export default function Footer() {
 
           {/* Informations légales */}
           <nav aria-label="Informations légales">
-            <h2 className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-gold-light)]">
+            <h2 className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-accent-light)]">
               Transparence &amp; Droit
             </h2>
             <ul className="tw:mt-3 tw:space-y-2 tw:p-0 tw:list-none">
@@ -89,7 +89,7 @@ export default function Footer() {
                       aria-current={isActive ? "page" : undefined}
                       className={`tw:inline-block tw:py-0.5 tw:text-sm tw:no-underline tw:transition-colors ${
                         isActive
-                          ? "tw:font-semibold tw:text-[var(--color-museum-gold-light)]"
+                          ? "tw:font-semibold tw:text-[var(--color-museum-accent-light)]"
                           : "tw:text-[var(--color-museum-muted)] hover:tw:text-white"
                       }`}
                     >

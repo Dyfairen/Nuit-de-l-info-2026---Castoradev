@@ -47,7 +47,7 @@ function Layout() {
     <>
       <a
         href="#main"
-        className="tw:sr-only tw:focus:not-sr-only tw:focus:fixed tw:focus:left-4 tw:focus:top-4 tw:focus:z-50 tw:focus:rounded-lg tw:focus:bg-[var(--color-museum-gold)] tw:focus:px-4 tw:focus:py-2.5 tw:focus:text-sm tw:focus:font-bold tw:focus:text-[#0b0f19] tw:focus:shadow-lg"
+        className="tw:sr-only tw:focus:not-sr-only tw:focus:fixed tw:focus:left-4 tw:focus:top-4 tw:focus:z-50 tw:focus:rounded-lg tw:focus:bg-[var(--color-museum-accent)] tw:focus:px-4 tw:focus:py-2.5 tw:focus:text-sm tw:focus:font-bold tw:focus:text-white tw:focus:shadow-lg"
       >
         Aller au contenu principal
       </a>
@@ -64,7 +64,7 @@ function PageFallback() {
   return (
     <div className="tw:flex tw:min-h-[50vh] tw:flex-col tw:items-center tw:justify-center tw:gap-4">
       <div
-        className="tw:h-10 tw:w-10 tw:animate-spin tw:rounded-full tw:border-4 tw:border-[var(--color-museum-border)] tw:border-t-[var(--color-museum-gold)]"
+        className="tw:h-10 tw:w-10 tw:animate-spin tw:rounded-full tw:border-4 tw:border-[var(--color-museum-border)] tw:border-t-[var(--color-museum-accent-light)]"
         aria-hidden="true"
       />
       <p className="tw:text-sm tw:text-[var(--color-museum-muted)]">Chargement de la page…</p>

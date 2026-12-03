@@ -56,18 +56,18 @@
 @theme {
   --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  /* Palette Musée & Casino */
-  --color-museum-bg: #0b0f19;
-  --color-museum-surface: #121826;
-  --color-museum-elevated: #1a2234;
-  --color-museum-border: #28324a;
-  --color-museum-text: #f3f4f6;
-  --color-museum-muted: #9ca3af;
-  --color-museum-gold: #f59e0b;
-  --color-museum-gold-light: #fbbf24;
-  --color-museum-gold-dark: #d97706;
-  --color-museum-emerald: #10b981;
-  --color-museum-crimson: #ef4444;
+  /* Palette Musée & Planétarium (Bleu nuit, Indigo & Cyan stellaire) */
+  --color-museum-bg: #0c1222;
+  --color-museum-surface: #141d33;
+  --color-museum-elevated: #1c2845;
+  --color-museum-border: #2c3c63;
+  --color-museum-text: #f1f5f9;
+  --color-museum-muted: #94a3b8;
+  --color-museum-accent: #4f46e5;
+  --color-museum-accent-hover: #6366f1;
+  --color-museum-accent-light: #38bdf8;
+  --color-museum-emerald: #34d399;
+  --color-museum-crimson: #f87171;
 
   /* Raretés (cohérentes avec src/data/rarities.ts) */
   --color-rarity-commune: #9ca3af;
@@ -82,17 +82,17 @@
   --header-height: 4.5rem;
 
   /* Variables CSS disponibles partout (y compris var(--color-museum-*)) */
-  --color-museum-bg: #0b0f19;
-  --color-museum-surface: #121826;
-  --color-museum-elevated: #1a2234;
-  --color-museum-border: #28324a;
-  --color-museum-text: #f3f4f6;
-  --color-museum-muted: #9ca3af;
-  --color-museum-gold: #f59e0b;
-  --color-museum-gold-light: #fbbf24;
-  --color-museum-gold-dark: #d97706;
-  --color-museum-emerald: #10b981;
-  --color-museum-crimson: #ef4444;
+  --color-museum-bg: #0c1222;
+  --color-museum-surface: #141d33;
+  --color-museum-elevated: #1c2845;
+  --color-museum-border: #2c3c63;
+  --color-museum-text: #f1f5f9;
+  --color-museum-muted: #94a3b8;
+  --color-museum-accent: #4f46e5;
+  --color-museum-accent-hover: #6366f1;
+  --color-museum-accent-light: #38bdf8;
+  --color-museum-emerald: #34d399;
+  --color-museum-crimson: #f87171;
 
   --color-rarity-commune: #9ca3af;
   --color-rarity-rare: #3b82f6;
@@ -117,8 +117,8 @@
     font-family: var(--tw-font-sans);
     background-color: var(--color-museum-bg);
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(245, 158, 11, 0.12), transparent),
-      radial-gradient(ellipse 60% 40% at 85% 100%, rgba(59, 130, 246, 0.08), transparent);
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(99, 102, 241, 0.18), transparent),
+      radial-gradient(ellipse 60% 45% at 85% 100%, rgba(56, 189, 248, 0.12), transparent);
     background-attachment: fixed;
     line-height: 1.6;
   }
@@ -137,13 +137,13 @@
   }
 
   ::selection {
-    background-color: rgba(245, 158, 11, 0.3);
+    background-color: rgba(99, 102, 241, 0.35);
     color: #ffffff;
   }
 
   /* Accessibilité : indicateur de focus bien visible au clavier */
   :focus-visible {
-    outline: 2px solid var(--color-museum-gold-light);
+    outline: 2px solid var(--color-museum-accent-light);
     outline-offset: 2px;
   }
 
@@ -182,10 +182,10 @@
 
   /* Panneaux et cartes du musée */
   .museum-panel {
-    background-color: rgba(18, 24, 38, 0.9);
+    background-color: rgba(20, 29, 51, 0.9);
     border: 1px solid var(--color-museum-border);
     border-radius: 1rem;
-    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 10px 30px -10px rgba(4, 9, 24, 0.6);
   }
 
   .museum-card {
@@ -199,8 +199,8 @@
   }
 
   .museum-card:hover {
-    border-color: rgba(245, 158, 11, 0.45);
-    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.65);
+    border-color: rgba(56, 189, 248, 0.5);
+    box-shadow: 0 12px 28px -10px rgba(4, 9, 24, 0.7);
   }
 
   /* Titre de page standard */
@@ -244,13 +244,13 @@
   }
 
   .btn-primary {
-    background-color: var(--color-museum-gold);
-    color: #0b0f19;
-    border: 1px solid transparent;
+    background-color: var(--color-museum-accent);
+    color: #ffffff;
+    border: 1px solid rgba(129, 140, 248, 0.4);
   }
 
   .btn-primary:hover:not(:disabled) {
-    background-color: var(--color-museum-gold-light);
+    background-color: var(--color-museum-accent-hover);
   }
 
   .btn-primary:active:not(:disabled) {
@@ -264,8 +264,8 @@
   }
 
   .btn-secondary:hover:not(:disabled) {
-    border-color: rgba(245, 158, 11, 0.5);
-    background-color: #222d44;
+    border-color: rgba(56, 189, 248, 0.55);
+    background-color: #243356;
   }
 
   .btn-ghost {
@@ -313,13 +313,13 @@
   }
 
   .form-input::placeholder {
-    color: #6b7280;
+    color: #64748b;
   }
 
   .form-input:focus {
     outline: none;
-    border-color: var(--color-museum-gold);
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    border-color: var(--color-museum-accent-light);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
   }
 
   .form-error {
@@ -367,16 +367,16 @@
     background-color: rgba(239, 68, 68, 0.16);
   }
 
-  /* Badge de points / jetons casino */
+  /* Badge de points / jetons */
   .points-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     padding: 0.35rem 0.75rem;
     border-radius: 9999px;
-    background-color: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    color: var(--color-museum-gold-light);
+    background-color: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    color: #7dd3fc;
     font-size: 0.875rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
