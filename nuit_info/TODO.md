@@ -22,18 +22,18 @@ Feuille de route pour le développement de l'application web (**Les castordevs**
 
 ## 2. Docker & Déploiement
 
-> **État de vérification (branche `main`) :** Aucun fichier Docker n'est encore présent sur `main`. Une première implémentation existe sur la branche distante `origin/docker` (`43cd250`, non mergée dans `main`) et le build reste bloqué par des erreurs TypeScript dans `Header.tsx` et `Footer.tsx`.
+> **État de vérification :** Les fichiers Docker (`.dockerignore`, `Dockerfile`, `nginx.conf`, `docker-compose.yml`) sont présents dans le dépôt et validés : `docker compose up --build -d` construit l'image multi-stage sans erreur TypeScript et sert l'application via Nginx sur `http://localhost:8080` (fallback SPA vérifié sur `/` et `/mentions-legales`).
 
-- [ ] **Conteneuriser l'application** *(ébauché sur `origin/docker`, à merger dans `main`)*
-  - [ ] Ajouter un fichier `.dockerignore` (`node_modules`, `dist`, `.git`, etc.). *(présent sur `origin/docker`)*
-  - [ ] Créer un `Dockerfile` multi-stage : *(présent sur `origin/docker` : `node:24-alpine` → `nginx:alpine` + healthcheck)*
+- [x] **Conteneuriser l'application**
+  - [x] Ajouter un fichier `.dockerignore` (`node_modules`, `dist`, `.git`, etc.).
+  - [x] Créer un `Dockerfile` multi-stage (`node:24-alpine` → `nginx:alpine` + `HEALTHCHECK`) :
     - Stage 1 (`build`) : image Node pour `npm ci` et `npm run build`.
-    - Stage 2 (`serve`) : image légère (ex. `nginx:alpine`) servant le dossier `dist/`.
-  - [ ] Configurer Nginx (`nginx.conf`) avec fallback SPA (`try_files $uri $uri/ /index.html;`) pour que les routes React Router (`/login`, `/gacha`, `/casino`, `/collection`) fonctionnent au rechargement. *(présent sur `origin/docker`)*
-- [ ] **Orchestration (`docker-compose.yml`)** *(ébauché sur `origin/docker`, à merger dans `main`)*
-  - [ ] Exposer le conteneur frontend sur un port dédié (ex. `8080:80`). *(configuré sur `origin/docker`)*
-  - [ ] Ajouter le service backend + volume persistant si une API/BDD est ajoutée pour l'auth, les cooldowns et les collections. *(squelette commenté sur `origin/docker` ; persistance actuelle via `localStorage`)*
-  - [ ] Vérifier le démarrage complet via `docker compose up --build`. *(non validé : absent de `main` et `npm run build` échoue sur des imports/variables inutilisés dans `src/components/Header.tsx` et `src/components/Footer.tsx`)*
+    - Stage 2 (`serve`) : image légère (`nginx:alpine`) servant le dossier `dist/`.
+  - [x] Configurer Nginx (`nginx.conf`) avec fallback SPA (`try_files $uri $uri/ /index.html;`) pour que les routes React Router (`/login`, `/gacha`, `/casino`, `/collection`, `/mentions-legales`) fonctionnent au rechargement, avec compression gzip et en-têtes de sécurité.
+- [x] **Orchestration (`docker-compose.yml`)**
+  - [x] Exposer le conteneur frontend sur un port dédié (`8080:80`).
+  - [ ] Ajouter le service backend + volume persistant si une API/BDD est ajoutée pour l'auth, les cooldowns et les collections. *(squelette commenté dans `docker-compose.yml` ; persistance actuelle via `localStorage`)*
+  - [x] Vérifier le démarrage complet via `docker compose up --build`. *(validé avec `docker compose up --build -d`, réponses HTTP `200 OK` sur `/` et `/mentions-legales`)*
 
 ---
 
