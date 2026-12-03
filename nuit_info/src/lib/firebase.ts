@@ -1,4 +1,4 @@
-// Initialisation Firebase (Auth + App Check optionnel).
+// Initialisation Firebase (Auth + Firestore + App Check optionnel).
 // La configuration vient des variables d'environnement VITE_FIREBASE_* (voir .env.example).
 // Ces valeurs sont publiques par nature (elles identifient le projet, ne donnent aucun droit) :
 // la sécurité repose sur les règles Firebase, la restriction de la clé API par domaine et App Check.
@@ -13,6 +13,11 @@ import {
   initializeAuth,
   type Auth,
 } from "firebase/auth";
+import {
+  connectFirestoreEmulator,
+  getFirestore,
+  type Firestore,
+} from "firebase/firestore";
 import { getToken, initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from "firebase/app-check";
 
 const env = import.meta.env;
@@ -32,6 +37,7 @@ export const isFirebaseConfigured = Boolean(
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
+let db: Firestore | null = null;
 let appCheck: AppCheck | null = null;
 
 if (isFirebaseConfigured) {
@@ -54,13 +60,24 @@ if (isFirebaseConfigured) {
   });
   auth.languageCode = "fr";
 
+  db = getFirestore(app);
+
   const emulatorUrl = env.VITE_FIREBASE_AUTH_EMULATOR_URL;
   if (env.DEV && emulatorUrl) {
     connectAuthEmulator(auth, emulatorUrl, { disableWarnings: true });
   }
+
+  const firestoreEmulator = env.VITE_FIREBASE_FIRESTORE_EMULATOR_HOST;
+  if (env.DEV && firestoreEmulator) {
+    const [host, rawPort] = firestoreEmulator.split(":");
+    const port = Number(rawPort) || 8080;
+    if (host) {
+      connectFirestoreEmulator(db, host, port);
+    }
+  }
 }
 
-export { auth };
+export { auth, db };
 
 /** Renvoie l'instance Auth ou lève une erreur explicite si Firebase n'est pas configuré. */
 export function requireAuth(): Auth {
@@ -68,6 +85,14 @@ export function requireAuth(): Auth {
     throw new Error("L'authentification n'est pas configurée (variables VITE_FIREBASE_* manquantes).");
   }
   return auth;
+}
+
+/** Renvoie l'instance Firestore ou lève une erreur explicite si Firebase n'est pas configuré. */
+export function requireDb(): Firestore {
+  if (!db) {
+    throw new Error("La base de données Firestore n'est pas configurée (variables VITE_FIREBASE_* manquantes).");
+  }
+  return db;
 }
 
 /** Jeton App Check à joindre aux appels de notre API (null si App Check est désactivé). */

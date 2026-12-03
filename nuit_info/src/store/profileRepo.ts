@@ -1,15 +1,16 @@
 // Persistance des profils : seul module qui touche au stockage.
-// L'identité est gérée par Firebase Auth (UID) ; les données de jeu restent pour l'instant
-// dans le localStorage, indexées par UID. L'API est asynchrone pour pouvoir la remplacer
-// par des appels authentifiés (src/auth/tokens.ts → authFetch) sans toucher aux pages.
+// L'identité est gérée par Firebase Auth (UID) et les profils sont persistés dans Cloud Firestore
+// (collection `profiles/{uid}`), avec un cache localStorage en repli hors-ligne.
 
 import { signOut, type User } from "firebase/auth";
-import { auth } from "../lib/firebase";
+import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
+import { auth, db } from "../lib/firebase";
 import { createProfile, type Profile } from "./profile";
 
 const PROFILES_KEY = "castordevs:v1:profiles";
+const FIRESTORE_COLLECTION = "profiles";
 
-/** Événement émis quand le profil ou la session change (écouté par le Header). */
+/** Événement émis quand le profil ou la session change (écouté par le Header et les pages). */
 export const PROFILE_UPDATED_EVENT = "castordevs:profile-updated";
 
 type ProfileMap = Record<string, Profile>;
@@ -24,13 +25,13 @@ function isProfile(value: unknown): value is Profile {
     (p.lastGachaPullAt === null || typeof p.lastGachaPullAt === "number") &&
     typeof p.collection === "object" &&
     p.collection !== null &&
-    Object.values(p.collection).every((n) => Number.isInteger(n) && (n as number) >= 0) &&
+    Object.values(p.collection).every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0) &&
     typeof p.createdAt === "number"
   );
 }
 
-/** Lit tous les profils ; une donnée corrompue est ignorée au lieu de faire planter l'app. */
-function readProfiles(): ProfileMap {
+/** Lit le cache local des profils ; une donnée corrompue est ignorée au lieu de faire planter l'app. */
+function readLocalProfiles(): ProfileMap {
   try {
     const raw = localStorage.getItem(PROFILES_KEY);
     if (!raw) return {};
@@ -46,8 +47,24 @@ function readProfiles(): ProfileMap {
   }
 }
 
-function writeProfiles(profiles: ProfileMap): void {
-  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+function writeLocalProfiles(profiles: ProfileMap): void {
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+  } catch {
+    // Quota localStorage plein ou indisponible : non bloquant si Firestore est actif.
+  }
+}
+
+function cacheLocalProfile(profile: Profile): void {
+  const profiles = readLocalProfiles();
+  profiles[profile.id] = profile;
+  writeLocalProfiles(profiles);
+}
+
+function removeLocalProfile(id: string): void {
+  const profiles = readLocalProfiles();
+  delete profiles[id];
+  writeLocalProfiles(profiles);
 }
 
 export function validatePseudo(pseudo: string): string | null {
@@ -70,14 +87,56 @@ function defaultPseudo(user: User): string {
 
 /** Récupère (ou crée au premier passage) le profil de jeu associé à un compte Firebase. */
 export async function ensureProfile(user: User, pseudo?: string): Promise<Profile> {
-  const profiles = readProfiles();
-  let profile = profiles[user.uid];
-  if (!profile) {
-    profile = createProfile(pseudo ?? defaultPseudo(user), Date.now(), user.uid);
-    profiles[user.uid] = profile;
-    writeProfiles(profiles);
+  const localProfiles = readLocalProfiles();
+  const localExisting = localProfiles[user.uid];
+  const desiredPseudo = pseudo?.trim();
+
+  if (db) {
+    try {
+      const ref = doc(db, FIRESTORE_COLLECTION, user.uid);
+      const snapshot = await getDoc(ref);
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        if (isProfile(data)) {
+          if (desiredPseudo && data.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo)) {
+            const updated: Profile = { ...data, pseudo: desiredPseudo };
+            await setDoc(ref, updated);
+            cacheLocalProfile(updated);
+            return updated;
+          }
+          cacheLocalProfile(data);
+          return data;
+        }
+      }
+
+      // Migration douce depuis le cache local ou création d'un nouveau profil dans Firestore.
+      const base =
+        localExisting ?? createProfile(desiredPseudo || defaultPseudo(user), Date.now(), user.uid);
+      const created: Profile =
+        desiredPseudo && base.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo)
+          ? { ...base, pseudo: desiredPseudo }
+          : base;
+      await setDoc(ref, created);
+      cacheLocalProfile(created);
+      return created;
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        console.warn("[profileRepo] Firestore indisponible, repli sur le cache local :", err);
+      }
+    }
   }
-  return profile;
+
+  if (localExisting) {
+    if (desiredPseudo && localExisting.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo)) {
+      const updated: Profile = { ...localExisting, pseudo: desiredPseudo };
+      cacheLocalProfile(updated);
+      return updated;
+    }
+    return localExisting;
+  }
+  const created = createProfile(desiredPseudo || defaultPseudo(user), Date.now(), user.uid);
+  cacheLocalProfile(created);
+  return created;
 }
 
 /** Profil de la session en cours, ou null si personne n'est connecté. */
@@ -94,16 +153,36 @@ export async function logout(): Promise<void> {
 }
 
 export async function saveProfile(profile: Profile): Promise<Profile> {
-  const profiles = readProfiles();
-  profiles[profile.id] = profile;
-  writeProfiles(profiles);
+  cacheLocalProfile(profile);
+
+  if (db && auth?.currentUser?.uid === profile.id) {
+    try {
+      await setDoc(doc(db, FIRESTORE_COLLECTION, profile.id), profile);
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        console.warn("[profileRepo] Échec d'enregistrement Firestore, conservé en cache local :", err);
+      }
+    }
+  }
+
   return profile;
 }
 
 /** Supprime le profil et ses données (droit à l'effacement, « Conforme by design »). */
 export async function deleteProfile(id: string): Promise<void> {
-  const profiles = readProfiles();
-  delete profiles[id];
-  writeProfiles(profiles);
-  if (auth?.currentUser?.uid === id) await signOut(auth);
+  removeLocalProfile(id);
+
+  if (db && auth?.currentUser?.uid === id) {
+    try {
+      await deleteDoc(doc(db, FIRESTORE_COLLECTION, id));
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        console.warn("[profileRepo] Échec de suppression Firestore :", err);
+      }
+    }
+  }
+
+  if (auth?.currentUser?.uid === id) {
+    await signOut(auth);
+  }
 }

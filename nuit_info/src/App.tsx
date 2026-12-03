@@ -1,11 +1,14 @@
 import { BrowserRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
+import ProtectedRoute from "./auth/ProtectedRoute";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 
 const Home = lazy(() => import("./pages/Home"));
 const Exemple = lazy(() => import("./pages/Exemple"));
 const Gacha = lazy(() => import("./pages/Gacha"));
+const Casino = lazy(() => import("./pages/Casino"));
+const Collection = lazy(() => import("./pages/Collection"));
 const MentionsLegales = lazy(() => import("./pages/MentionsLegales"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
@@ -86,12 +89,15 @@ function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/exemple" element={<Exemple />} />
-            <Route path="/gacha" element={<Gacha />} />
             <Route path="/mentions-legales" element={<MentionsLegales />} />
             <Route path="/login" element={<Login />} />
             <Route path="/inscription" element={<SignUp />} />
-            {/* Pages réservées aux connectés : à placer ici (/gacha, /casino, /collection) */}
-            {/* <Route element={<ProtectedRoute />}> … </Route> */}
+            {/* Pages réservées aux utilisateurs authentifiés */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/gacha" element={<Gacha />} />
+              <Route path="/casino" element={<Casino />} />
+              <Route path="/collection" element={<Collection />} />
+            </Route>
           </Route>
           {/* Catch-all : toute URL inconnue renvoie la page 404 (sans header/footer) */}
           <Route path="*" element={<NotFound />} />

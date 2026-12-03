@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Chaque utilisateur authentifié ne peut lire, créer, modifier ou supprimer
+    // que son propre document de profil (`profiles/{uid}`).
+    match /profiles/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll([
+          'id',
+          'pseudo',
+          'points',
+          'lastGachaPullAt',
+          'collection',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'pseudo',
+          'points',
+          'lastGachaPullAt',
+          'collection',
+          'createdAt'
+        ])
+        && request.resource.data.id == userId
+        && request.resource.data.pseudo is string
+        && request.resource.data.pseudo.size() >= 3
+        && request.resource.data.pseudo.size() <= 20
+        && request.resource.data.points is int
+        && request.resource.data.points >= 0
+        && (request.resource.data.lastGachaPullAt == null || request.resource.data.lastGachaPullAt is int)
+        && request.resource.data.collection is map
+        && request.resource.data.createdAt is int;
+
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Tout le reste est refusé par défaut.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

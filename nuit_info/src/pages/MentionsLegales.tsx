@@ -173,56 +173,53 @@ export default function MentionsLegales() {
                   serveur local de développement).
                 </p>
                 <p>
-                  Dans sa configuration actuelle, aucune base de données distante ni API externe de
-                  collecte n&apos;est activée : l&apos;ensemble de l&apos;exécution s&apos;effectue
-                  localement dans votre navigateur.
+                  L&apos;authentification et la persistance des profils de jeu s&apos;appuient sur{" "}
+                  <strong className="tw:font-semibold tw:text-white">
+                    Firebase Authentication et Cloud Firestore (Google)
+                  </strong>
+                  , complétés par un cache technique dans votre navigateur.
                 </p>
               </div>
             </section>
 
-            {/* 3. Données personnelles & Stockage local */}
+            {/* 3. Données personnelles & Base de données */}
             <section id="donnees" className="museum-panel tw:scroll-mt-24 tw:p-6">
               <h2 className="tw:text-xl tw:font-bold tw:text-white">
-                3. Données personnelles &amp; Stockage local (RGPD)
+                3. Données personnelles &amp; Stockage (RGPD)
               </h2>
               <div className="tw:mt-4 tw:space-y-3 tw:text-sm tw:text-[var(--color-museum-muted)]">
                 <p>
                   Conformément au Règlement Général sur la Protection des Données (RGPD) et au
-                  principe de minimisation des données (<em>privacy by design</em>), nous ne
-                  demandons ni adresse e-mail, ni mot de passe, ni identité civile.
-                </p>
-                <p>
-                  Lorsque vous créez ou utilisez un profil joueur, seules les données strictement
-                  nécessaires au jeu sont enregistrées{" "}
-                  <strong className="tw:font-semibold tw:text-white">
-                    localement dans le <code>localStorage</code> de votre navigateur
-                  </strong>{" "}
-                  :
+                  principe de minimisation des données (<em>privacy by design</em>), seules les
+                  données strictement nécessaires à votre compte et au jeu sont enregistrées :
                 </p>
                 <ul className="tw:list-disc tw:space-y-1.5 tw:pl-5">
                   <li>
-                    <code className="tw:text-white">castordevs:v1:profiles</code> : identifiant
-                    dérivé du pseudonyme, pseudonyme choisi (3 à 20 caractères), solde de points
-                    virtuels, horodatage du dernier tirage gratuit gacha, collection de cartes
-                    (identifiants et nombre d&apos;exemplaires) et date de création du profil.
+                    <strong className="tw:font-semibold tw:text-white">Firebase Authentication</strong>{" "}
+                    : adresse e-mail et identifiant unique (<code className="tw:text-white">uid</code>)
+                    gérés pour la connexion et la sécurité de votre session (jetons conservés en
+                    IndexedDB ou en session d&apos;onglet).
                   </li>
                   <li>
-                    <code className="tw:text-white">castordevs:v1:session</code> : identifiant du
-                    profil actuellement actif dans le navigateur.
+                    <strong className="tw:font-semibold tw:text-white">Cloud Firestore</strong>{" "}
+                    (<code className="tw:text-white">profiles/&#123;uid&#125;</code>) et cache{" "}
+                    <code className="tw:text-white">castordevs:v1:profiles</code> : pseudonyme
+                    choisi (3 à 20 caractères), solde de points virtuels, horodatage du dernier
+                    tirage gratuit gacha, collection de cartes et date de création du profil.
                   </li>
                 </ul>
                 <p>
                   <strong className="tw:font-semibold tw:text-white">Base légale &amp; durée de conservation :</strong>{" "}
-                  ces données techniques reposent sur votre action volontaire d&apos;utiliser le jeu
-                  et restent conservées dans votre navigateur tant que vous ne les supprimez pas.
-                  Aucune donnée n&apos;est transmise à des tiers.
+                  ces données reposent sur votre consentement lors de la création de compte et
+                  restent conservées tant que vous ne les supprimez pas. Aucune donnée n&apos;est
+                  vendue ou utilisée à des fins publicitaires.
                 </p>
               </div>
 
               {/* Outil direct d'exercice du droit à l'effacement */}
               <div className="tw:mt-5 tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/80 tw:p-4">
                 <h3 className="tw:text-sm tw:font-bold tw:text-white">
-                  Exercer votre droit d&apos;accès et d&apos;effacement (dans ce navigateur)
+                  Exercer votre droit d&apos;accès et d&apos;effacement
                 </h3>
 
                 {deletedMessage && (

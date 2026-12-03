@@ -28,17 +28,17 @@ export function countWagerCards(wager: CardWagerItem[]): number {
 
 /**
  * Calcule la table de probabilités transparente en fonction du jeu et de la puissance de mise.
- * Une mise plus élevée augmente les chances de cartes Épiques, Légendaires, Mythiques et de la Carte Unique.
+ * Une mise plus élevée augmente les chances de cartes Épiques, Légendaires, Futur et de la Carte Unique.
  */
 export function getCasinoProbabilityTable(game: CasinoGameId, stakePower: number, bonusMultiplier = 1): DropProbabilityRow[] {
   const boost = Math.min(3, Math.max(0, stakePower / 45)) * bonusMultiplier;
 
   const exclusiveBase = game === "slot" ? 8 : game === "blackjack" ? 10 : 12;
   const exclusive = Math.min(40, Math.round((exclusiveBase + boost * 5) * 10) / 10);
-  const mythique = Math.min(18, Math.round((2 + boost * 3.2) * 10) / 10);
+  const futur = Math.min(18, Math.round((2 + boost * 3.2) * 10) / 10);
   const legendaire = Math.min(30, Math.round((10 + boost * 4.5) * 10) / 10);
   const epique = Math.min(40, Math.round((28 + boost * 2.5) * 10) / 10);
-  const rare = Math.max(10, Math.round((100 - exclusive - mythique - legendaire - epique) * 10) / 10);
+  const rare = Math.max(10, Math.round((100 - exclusive - futur - legendaire - epique) * 10) / 10);
 
   return [
     {
@@ -48,10 +48,10 @@ export function getCasinoProbabilityTable(game: CasinoGameId, stakePower: number
       color: "#fbbf24",
     },
     {
-      label: RARITIES.mythique.label,
-      rarity: "mythique",
-      chancePercent: mythique,
-      color: RARITIES.mythique.couleur,
+      label: RARITIES.futur.label,
+      rarity: "futur",
+      chancePercent: futur,
+      color: RARITIES.futur.couleur,
     },
     {
       label: RARITIES.legendaire.label,

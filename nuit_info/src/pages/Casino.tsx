@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
 import { AmericanRouletteGame } from "../components/casino/AmericanRouletteGame";
 import { BlackjackGame } from "../components/casino/BlackjackGame";
@@ -9,7 +10,7 @@ import { SlotMachineGame } from "../components/casino/SlotMachineGame";
 import { STARTER_DECK_COLLECTION } from "../data/cards";
 import type { CasinoGameId } from "../data/types";
 import type { Profile } from "../store/profile";
-import { getCurrentProfile, login, saveProfile } from "../store/profileRepo";
+import { getCurrentProfile, saveProfile } from "../store/profileRepo";
 import { casinoAudio } from "../utils/casinoAudio";
 import { totalCardsInCollection } from "../utils/casinoRewards";
 
@@ -29,6 +30,7 @@ const RESCUE_PACK: Readonly<Record<string, number>> = {
 
 export default function Casino() {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
   const [guestCollection, setGuestCollection] = useState<Record<string, number>>(() => ({
     ...STARTER_DECK_COLLECTION,
   }));
@@ -41,9 +43,7 @@ export default function Casino() {
   } | null>(null);
   const [muted, setMuted] = useState(false);
 
-  // Formulaire rapide optionnel pour sauvegarder sa session locale si aucun profil connecté
-  const [pseudoInput, setPseudoInput] = useState("");
-  const [authError, setAuthError] = useState<string | null>(null);
+  // Modale d'invitation à se connecter pour sauvegarder sa session si aucun profil connecté
   const [showSaveModal, setShowSaveModal] = useState(false);
 
   useEffect(() => {
@@ -52,6 +52,7 @@ export default function Casino() {
       const p = await getCurrentProfile();
       if (!active) return;
       setProfile(p);
+      setLoading(false);
     };
     void sync();
 
@@ -111,25 +112,6 @@ export default function Casino() {
     void handleUpdateCollection(merged);
   }, [activeCollection, handleUpdateCollection]);
 
-  const handleSaveGuestProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    try {
-      const created = await login(pseudoInput);
-      const merged = { ...created.collection };
-      for (const [id, count] of Object.entries(guestCollection)) {
-        merged[id] = Math.max(merged[id] ?? 0, count);
-      }
-      const saved = await saveProfile({ ...created, collection: merged });
-      setProfile(saved);
-      setShowSaveModal(false);
-      setPseudoInput("");
-      window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "Pseudo invalide.");
-    }
-  };
-
   const toggleAudio = () => {
     const next = !muted;
     setMuted(next);
@@ -150,6 +132,22 @@ export default function Casino() {
   const handleRouletteSpinChange = useCallback((isSpinning: boolean) => {
     setSpinningGame(isSpinning ? "roulette" : null);
   }, []);
+
+  if (loading) {
+    return (
+      <div className="page-container">
+        <div className="museum-panel tw:mx-auto tw:flex tw:max-w-xl tw:flex-col tw:items-center tw:gap-4 tw:p-10">
+          <div
+            className="tw:h-10 tw:w-10 tw:animate-spin tw:rounded-full tw:border-4 tw:border-[var(--color-museum-border)] tw:border-t-[var(--color-museum-accent-light)]"
+            aria-hidden="true"
+          />
+          <p className="tw:text-sm tw:text-[var(--color-museum-muted)]">
+            Chargement de la salle de Casino 3D…
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -181,44 +179,40 @@ export default function Casino() {
             <button
               type="button"
               onClick={() => handleTeleport("overview")}
-              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${
-                focusedGame === null
-                  ? "tw:bg-amber-500 tw:text-slate-950"
-                  : "tw:text-slate-200 hover:tw:bg-white/10"
-              }`}
+              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${focusedGame === null
+                ? "tw:bg-amber-500 tw:text-slate-950"
+                : "tw:text-slate-200 hover:tw:bg-white/10"
+                }`}
             >
               🏛️ Vue Salle
             </button>
             <button
               type="button"
               onClick={() => setFocusedGame("slot")}
-              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${
-                focusedGame === "slot"
-                  ? "tw:bg-amber-500 tw:text-slate-950"
-                  : "tw:text-amber-200 hover:tw:bg-amber-500/20"
-              }`}
+              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${focusedGame === "slot"
+                ? "tw:bg-amber-500 tw:text-slate-950"
+                : "tw:text-amber-200 hover:tw:bg-amber-500/20"
+                }`}
             >
               🎰 Machine à sous
             </button>
             <button
               type="button"
               onClick={() => setFocusedGame("blackjack")}
-              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${
-                focusedGame === "blackjack"
-                  ? "tw:bg-emerald-400 tw:text-slate-950"
-                  : "tw:text-emerald-200 hover:tw:bg-emerald-500/20"
-              }`}
+              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${focusedGame === "blackjack"
+                ? "tw:bg-emerald-400 tw:text-slate-950"
+                : "tw:text-emerald-200 hover:tw:bg-emerald-500/20"
+                }`}
             >
               🃏 Blackjack
             </button>
             <button
               type="button"
               onClick={() => setFocusedGame("roulette")}
-              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${
-                focusedGame === "roulette"
-                  ? "tw:bg-rose-400 tw:text-slate-950"
-                  : "tw:text-rose-200 hover:tw:bg-rose-500/20"
-              }`}
+              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${focusedGame === "roulette"
+                ? "tw:bg-rose-400 tw:text-slate-950"
+                : "tw:text-rose-200 hover:tw:bg-rose-500/20"
+                }`}
             >
               🎡 Roulette 00
             </button>
@@ -315,7 +309,7 @@ export default function Casino() {
           <DeckHud collection={activeCollection} onResetOrClaimPack={handleClaimRescue} />
         </div>
 
-        {/* Modale de sauvegarde rapide en localStorage (mode démo -> profil persisté) */}
+        {/* Modale de connexion pour sauvegarder sa progression */}
         {showSaveModal && (
           <div
             className="tw:fixed tw:inset-0 tw:z-50 tw:flex tw:items-center tw:justify-center tw:bg-black/75 tw:p-4"
@@ -324,39 +318,36 @@ export default function Casino() {
             aria-label="Sauvegarder votre deck de casino"
             onClick={() => setShowSaveModal(false)}
           >
-            <form
-              onSubmit={(e) => void handleSaveGuestProfile(e)}
+            <div
               onClick={(e) => e.stopPropagation()}
               className="museum-panel tw:w-full tw:max-w-md tw:border-amber-400/40 tw:p-6"
             >
-              <h2 className="tw:text-lg tw:font-extrabold tw:text-white">Sauvegarder votre deck localement</h2>
-              <p className="tw:mt-1 tw:text-xs tw:text-slate-300">
-                Choisissez un pseudo pour enregistrer vos cartes gagnées dans votre navigateur (stockage 100 % local, sans serveur externe).
+              <h2 className="tw:text-lg tw:font-extrabold tw:text-white">Mode Démo · Connexion requise</h2>
+              <p className="tw:mt-2 tw:text-sm tw:text-slate-300">
+                Vous jouez actuellement en mode démonstration avec un deck temporaire. Connectez-vous
+                ou créez un compte pour conserver votre collection de cartes.
               </p>
 
-              <label htmlFor="casino-pseudo" className="form-label tw:mt-4">
-                Pseudo joueur
-              </label>
-              <input
-                id="casino-pseudo"
-                type="text"
-                value={pseudoInput}
-                onChange={(e) => setPseudoInput(e.target.value)}
-                placeholder="Ex. CastorRoyal"
-                className="form-input"
-                autoFocus
-              />
-              {authError && <p className="form-error">{authError}</p>}
-
-              <div className="tw:mt-5 tw:flex tw:justify-end tw:gap-2">
+              <div className="tw:mt-5 tw:flex tw:flex-wrap tw:justify-end tw:gap-2">
                 <button type="button" onClick={() => setShowSaveModal(false)} className="btn btn-ghost">
-                  Annuler
+                  Fermer
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  Enregistrer mon profil
-                </button>
+                <Link
+                  to="/inscription"
+                  state={{ from: "/casino" }}
+                  className="btn btn-secondary"
+                >
+                  Créer un compte
+                </Link>
+                <Link
+                  to="/login"
+                  state={{ from: "/casino" }}
+                  className="btn btn-primary"
+                >
+                  Se connecter
+                </Link>
               </div>
-            </form>
+            </div>
           </div>
         )}
       </section>

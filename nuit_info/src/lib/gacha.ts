@@ -31,8 +31,9 @@ export function rollRarity(random: () => number = Math.random): RarityId {
 /** Tire une carte aléatoire dans le catalogue en respectant la table des probabilités. */
 export function drawGachaCard(random: () => number = Math.random): Card {
   const rarity = rollRarity(random);
-  const pool = CARDS.filter((card) => card.rarete === rarity);
-  const source = pool.length > 0 ? pool : CARDS;
+  const pool = CARDS.filter((card) => card.rarete === rarity && !card.casinoExclusive);
+  const fallback = CARDS.filter((card) => !card.casinoExclusive);
+  const source = pool.length > 0 ? pool : fallback.length > 0 ? fallback : CARDS;
   const index = Math.min(source.length - 1, Math.floor(random() * source.length));
   return source[index];
 }

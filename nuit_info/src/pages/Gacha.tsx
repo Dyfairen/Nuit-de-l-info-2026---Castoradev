@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
@@ -19,9 +19,7 @@ import {
 } from "../store/profile";
 import {
   getCurrentProfile,
-  login,
   saveProfile,
-  validatePseudo,
 } from "../store/profileRepo";
 
 type RevealPhase = "idle" | "opening" | "revealed";
@@ -38,11 +36,6 @@ export default function Gacha() {
   const [lastOutcome, setLastOutcome] = useState<GachaPullOutcome | null>(null);
   const [pullError, setPullError] = useState<string | null>(null);
   const [isSavingPull, setIsSavingPull] = useState(false);
-
-  // Formulaire de connexion rapide si aucun profil n'est connecté
-  const [pseudoInput, setPseudoInput] = useState("");
-  const [loginError, setLoginError] = useState<string | null>(null);
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   const revealTimerRef = useRef<number | null>(null);
 
@@ -95,31 +88,6 @@ export default function Gacha() {
 
     return () => window.clearInterval(intervalId);
   }, [isCooldownActive]);
-
-  const handleQuickLogin = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const validationError = validatePseudo(pseudoInput);
-    if (validationError) {
-      setLoginError(validationError);
-      return;
-    }
-
-    setLoginError(null);
-    setIsLoggingIn(true);
-    try {
-      const loggedProfile = await login(pseudoInput);
-      setProfile(loggedProfile);
-      setNow(Date.now());
-      setPseudoInput("");
-      window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
-    } catch (error) {
-      setLoginError(
-        error instanceof Error ? error.message : "Impossible de créer ou charger ce profil."
-      );
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
 
   const handlePull = async () => {
     if (!profile || isSavingPull || phase === "opening") return;
@@ -206,51 +174,27 @@ export default function Gacha() {
             </span>
             <h1 className="page-title tw:mt-3">Gacha à la Wikimaster</h1>
             <p className="page-subtitle">
-              Identifiez-vous avec un pseudo pour ouvrir vos packs gratuits toutes les 4 heures,
-              suivre votre compte à rebours et enregistrer vos cartes dans votre collection.
+              Connectez-vous pour ouvrir vos packs gratuits toutes les 4 heures, suivre votre
+              compte à rebours et enregistrer vos cartes dans votre collection.
             </p>
 
-            <form onSubmit={(e) => void handleQuickLogin(e)} noValidate className="tw:mt-6 tw:space-y-4">
-              <div>
-                <label htmlFor="gacha-pseudo" className="form-label">
-                  Votre pseudo de collectionneur
-                </label>
-                <input
-                  id="gacha-pseudo"
-                  type="text"
-                  value={pseudoInput}
-                  onChange={(e) => setPseudoInput(e.target.value)}
-                  placeholder="Ex. MarieCurie_2026"
-                  autoComplete="username"
-                  maxLength={20}
-                  aria-invalid={loginError ? "true" : undefined}
-                  aria-describedby={loginError ? "gacha-pseudo-error" : "gacha-pseudo-help"}
-                  className="form-input"
-                />
-                <p id="gacha-pseudo-help" className="tw:mt-1.5 tw:text-xs tw:text-[var(--color-museum-muted)]">
-                  3 à 20 caractères (lettres, chiffres, tirets ou underscores). Crée automatiquement
-                  un profil avec 100 points offerts si le pseudo est nouveau.
-                </p>
-                {loginError && (
-                  <p id="gacha-pseudo-error" role="alert" className="form-error">
-                    {loginError}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoggingIn}
-                className="btn btn-primary tw:w-full"
+            <div className="tw:mt-6 tw:flex tw:flex-col tw:gap-3 tw:sm:flex-row">
+              <Link to="/login" state={{ from: "/gacha" }} className="btn btn-primary tw:flex-1">
+                Se connecter
+              </Link>
+              <Link
+                to="/inscription"
+                state={{ from: "/gacha" }}
+                className="btn btn-secondary tw:flex-1"
               >
-                {isLoggingIn ? "Connexion en cours…" : "Accéder au Gacha Wikimaster"}
-              </button>
-            </form>
+                Créer un compte
+              </Link>
+            </div>
 
             <p className="tw:mt-5 tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/70 tw:p-3.5 tw:text-xs tw:text-[var(--color-museum-muted)]">
-              <strong className="tw:text-white">Conforme by design :</strong> votre pseudo, votre
-              minuteur de tirage et votre collection restent stockés localement dans votre navigateur
-              (<code className="tw:text-white">localStorage</code>), sans serveur tiers ni traceur.{" "}
+              <strong className="tw:text-white">Conforme by design :</strong> votre minuteur de
+              tirage et votre collection restent stockés localement dans votre navigateur (
+              <code className="tw:text-white">localStorage</code>), sans traceur publicitaire.{" "}
               <Link
                 to="/mentions-legales#donnees"
                 className="tw:font-semibold tw:text-[var(--color-museum-accent-light)] tw:underline"

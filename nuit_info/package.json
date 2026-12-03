@@ -10,11 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-<<<<<<< HEAD
-    "firebase": "^13.4.0",
-=======
     "@types/three": "^0.187.0",
->>>>>>> 7ce750563e76a848f713103fc1e6e79e70ebc9b2982c20baac9b8874b1fd0ef1
+    "firebase": "^13.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-helmet-async": "^3.2.0",

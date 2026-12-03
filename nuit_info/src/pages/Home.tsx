@@ -45,7 +45,7 @@ const FEATURES = [
 ];
 
 const STEPS = [
-  { titre: "Choisissez un pseudo", texte: `Pas de mot de passe ni d'e-mail : votre profil reste dans votre navigateur, avec ${STARTING_POINTS} points offerts.` },
+  { titre: "Créez votre compte", texte: `Inscrivez-vous gratuitement en quelques secondes : vous démarrez aussitôt avec ${STARTING_POINTS} points offerts.` },
   { titre: "Tirez une carte", texte: "Le tirage gratuit se recharge tout seul. Chaque carte raconte une invention, une découverte ou un exploit." },
   { titre: "Échangez vos doublons", texte: "Chaque doublon défaussé rapporte des points, selon sa rareté." },
   { titre: "Complétez le musée", texte: "Utilisez vos points au casino pour trouver les pièces manquantes de votre collection." },
@@ -185,6 +185,7 @@ export default function Home() {
               <p className="tw:mt-2 tw:flex-grow tw:text-sm tw:leading-relaxed tw:text-[var(--color-museum-muted)]">{f.texte}</p>
               <Link
                 to={profile ? f.to : "/login"}
+                state={profile ? undefined : { from: f.to }}
                 className="tw:mt-5 tw:inline-flex tw:items-center tw:gap-1 tw:text-sm tw:font-semibold tw:text-[var(--color-museum-accent-light)] tw:no-underline tw:hover:underline"
               >
                 {profile ? f.cta : "Se connecter pour jouer"} <span aria-hidden="true">→</span>
@@ -274,7 +275,11 @@ export default function Home() {
           .
         </p>
         <div className="tw:mt-6 tw:flex tw:justify-center">
-          <Link to={profile ? "/gacha" : "/login"} className="btn btn-primary tw:px-8">
+          <Link
+            to={profile ? "/gacha" : "/login"}
+            state={profile ? undefined : { from: "/gacha" }}
+            className="btn btn-primary tw:px-8"
+          >
             {profile ? "Tirer une carte" : "Créer mon profil"}
           </Link>
         </div>

@@ -16,7 +16,7 @@ import {
 } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { requireAuth } from "../lib/firebase";
-import { ensureProfile, validatePseudo } from "../store/profileRepo";
+import { ensureProfile, PROFILE_UPDATED_EVENT, validatePseudo } from "../store/profileRepo";
 import { normalizeEmail, validateEmail, validatePassword } from "./validation";
 
 /**
@@ -41,6 +41,7 @@ export async function signInWithEmail(email: string, password: string, remember:
   await applyPersistence(remember);
   const { user } = await signInWithEmailAndPassword(auth, normalizeEmail(email), password);
   await ensureProfile(user);
+  window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
   return user;
 }
 
@@ -54,6 +55,7 @@ export async function signUpWithEmail(pseudo: string, email: string, password: s
   const { user } = await createUserWithEmailAndPassword(auth, normalizeEmail(email), password);
   await updateProfile(user, { displayName: pseudo.trim() });
   await ensureProfile(user, pseudo.trim());
+  window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
 
   try {
     await sendEmailVerification(user, actionCodeSettings());
@@ -70,6 +72,7 @@ export async function signInWithGoogle(remember: boolean): Promise<User> {
   provider.setCustomParameters({ prompt: "select_account" });
   const { user } = await signInWithPopup(auth, provider);
   await ensureProfile(user);
+  window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
   return user;
 }
 

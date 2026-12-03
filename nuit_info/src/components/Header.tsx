@@ -64,6 +64,11 @@ export default function Header() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
 
+  const loginState =
+    location.pathname === "/login" || location.pathname === "/inscription"
+      ? undefined
+      : { from: location.pathname + location.search };
+
   const handleLogout = async () => {
     await logout();
     setProfile(null);
@@ -82,24 +87,10 @@ export default function Header() {
           to="/"
           className="tw:group tw:flex tw:items-center tw:gap-3 tw:rounded-lg tw:py-1 tw:no-underline"
         >
-<<<<<<< HEAD
           <OwlLogo className="tw:h-11 tw:w-11 tw:shrink-0 tw:transition-transform tw:group-hover:rotate-12" />
           <span className="tw:flex tw:flex-col">
-            <span className="tw:text-sm tw:font-extrabold tw:tracking-tight tw:text-white sm:tw:text-base">
-              Owl Ways Thinking
-=======
-          <span
-            className="tw:flex tw:h-10 tw:w-10 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-xl tw:border tw:border-[var(--color-museum-accent-light)]/40 tw:bg-[var(--color-museum-accent)]/25 tw:text-[var(--color-museum-accent-light)] tw:transition-colors tw:group-hover:bg-[var(--color-museum-accent)]/40"
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 24 24" className="tw:h-5 tw:w-5" fill="none" stroke="currentColor" strokeWidth="1.9">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 20h18M5 20V10m4 10V10m6 10V10m4 10V10M2 10l10-6 10 6H2Z" />
-            </svg>
-          </span>
-          <span className="tw:flex tw:flex-col">
             <span className="tw:text-sm tw:font-extrabold tw:tracking-tight tw:text-white tw:sm:text-base">
-              Musée des réussites
->>>>>>> 7ce750563e76a848f713103fc1e6e79e70ebc9b2982c20baac9b8874b1fd0ef1
+              Owl Ways Thinking
             </span>
             <span className="tw:text-[11px] tw:font-medium tw:text-[var(--color-museum-muted)]">
               Musée des réussites · Les castordevs
@@ -149,7 +140,7 @@ export default function Header() {
                 </button>
               </>
             ) : (
-              <Link to="/login" className="btn btn-primary tw:min-h-10 tw:px-4 tw:py-2 tw:text-sm">
+              <Link to="/login" state={loginState} className="btn btn-primary tw:min-h-10 tw:px-4 tw:py-2 tw:text-sm">
                 Connexion
               </Link>
             )}
@@ -218,7 +209,7 @@ export default function Header() {
                 </button>
               </div>
             ) : (
-              <Link to="/login" className="btn btn-primary tw:w-full">
+              <Link to="/login" state={loginState} className="btn btn-primary tw:w-full">
                 Connexion
               </Link>
             )}
