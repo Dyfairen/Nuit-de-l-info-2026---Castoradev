@@ -24,9 +24,9 @@ export function profileIdFromPseudo(pseudo: string): string {
   return pseudo.trim().toLowerCase();
 }
 
-export function createProfile(pseudo: string, now = Date.now()): Profile {
+export function createProfile(pseudo: string, now = Date.now(), id = profileIdFromPseudo(pseudo)): Profile {
   return {
-    id: profileIdFromPseudo(pseudo),
+    id,
     pseudo: pseudo.trim(),
     points: STARTING_POINTS,
     lastGachaPullAt: null,

@@ -6,6 +6,8 @@ import Footer from "./components/Footer";
 const Exemple = lazy(() => import("./pages/Exemple"));
 const MentionsLegales = lazy(() => import("./pages/MentionsLegales"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Login = lazy(() => import("./pages/Login"));
+const SignUp = lazy(() => import("./pages/SignUp"));
 
 function ScrollToTop() {
   const location = useLocation();
@@ -82,6 +84,10 @@ function App() {
           <Route element={<Layout />}>
             <Route path="/exemple" element={<Exemple />} />
             <Route path="/mentions-legales" element={<MentionsLegales />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/inscription" element={<SignUp />} />
+            {/* Pages réservées aux connectés : à placer ici (/gacha, /casino, /collection) */}
+            {/* <Route element={<ProtectedRoute />}> … </Route> */}
           </Route>
           {/* Catch-all : toute URL inconnue renvoie la page 404 (sans header/footer) */}
           <Route path="*" element={<NotFound />} />

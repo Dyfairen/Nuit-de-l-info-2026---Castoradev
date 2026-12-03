@@ -69,6 +69,12 @@
   --color-museum-emerald: #34d399;
   --color-museum-crimson: #f87171;
 
+  /* Identité Owl Ways Thinking (logo) */
+  --color-owl-navy: #1e3a5f;
+  --color-owl-silver: #c7d0da;
+  --color-owl-gold: #d4a94a;
+  --color-owl-gold-light: #e9c877;
+
   /* Raretés (cohérentes avec src/data/rarities.ts) */
   --color-rarity-commune: #9ca3af;
   --color-rarity-rare: #3b82f6;
@@ -93,6 +99,11 @@
   --color-museum-accent-light: #38bdf8;
   --color-museum-emerald: #34d399;
   --color-museum-crimson: #f87171;
+
+  --color-owl-navy: #1e3a5f;
+  --color-owl-silver: #c7d0da;
+  --color-owl-gold: #d4a94a;
+  --color-owl-gold-light: #e9c877;
 
   --color-rarity-commune: #9ca3af;
   --color-rarity-rare: #3b82f6;
@@ -320,6 +331,53 @@
     outline: none;
     border-color: var(--color-museum-accent-light);
     box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+  }
+
+  .form-checkbox {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+    accent-color: var(--color-museum-accent-light);
+    cursor: pointer;
+  }
+
+  .form-input[aria-invalid="true"] {
+    border-color: rgba(248, 113, 113, 0.7);
+  }
+
+  .form-link {
+    color: var(--color-museum-accent-light);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(56, 189, 248, 0.4);
+  }
+
+  .form-link:hover {
+    color: #7dd3fc;
+    text-decoration-color: currentColor;
+  }
+
+  /* Séparateur « ou » entre formulaire et connexion Google */
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block: 1.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-museum-muted);
+  }
+
+  .auth-divider::before,
+  .auth-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: var(--color-museum-border);
   }
 
   .form-error {

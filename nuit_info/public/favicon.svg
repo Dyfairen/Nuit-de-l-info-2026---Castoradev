@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>Owl Ways Thinking</title>
+  <defs>
+    <path id="g" d="M87.2,19L89.2,6.6L110.8,6.6L112.8,19L129.4,23.4L137.3,13.7L156,24.5L151.6,36.3L163.7,48.4L175.5,44L186.3,62.7L176.6,70.6L181,87.2L193.4,89.2L193.4,110.8L181,112.8L176.6,129.4L186.3,137.3L175.5,156L163.7,151.6L151.6,163.7L156,175.5L137.3,186.3L129.4,176.6L112.8,181L110.8,193.4L89.2,193.4L87.2,181L70.6,176.6L62.7,186.3L44,175.5L48.4,163.7L36.3,151.6L24.5,156L13.7,137.3L23.4,129.4L19,112.8L6.6,110.8L6.6,89.2L19,87.2L23.4,70.6L13.7,62.7L24.5,44L36.3,48.4L48.4,36.3L44,24.5L62.7,13.7L70.6,23.4Z"/>
+    <clipPath id="l"><rect width="100" height="200"/></clipPath>
+    <clipPath id="r"><rect x="100" width="100" height="200"/></clipPath>
+  </defs>
+  <use href="#g" fill="#c7d0da" clip-path="url(#l)"/>
+  <use href="#g" fill="#d4a94a" clip-path="url(#r)"/>
+  <use href="#g" fill="none" stroke="#1e3a5f" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="100" cy="100" r="70" fill="#eef2f6" stroke="#1e3a5f" stroke-width="5"/>
+  <circle cx="100" cy="100" r="61" fill="#fff" stroke="#1e3a5f" stroke-width="2.5"/>
+  <ellipse cx="100" cy="114" rx="36" ry="40" fill="#c7d0da" stroke="#1e3a5f" stroke-width="4"/>
+  <path d="M66 108 Q64 140 90 152 Q74 132 80 110 Z" fill="#d4a94a" stroke="#1e3a5f" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M134 108 Q136 140 110 152 Q126 132 120 110 Z" fill="#d4a94a" stroke="#1e3a5f" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="84" cy="96" r="14" fill="#e9c877" stroke="#1e3a5f" stroke-width="4"/>
+  <circle cx="116" cy="96" r="14" fill="#e9c877" stroke="#1e3a5f" stroke-width="4"/>
+  <circle cx="85" cy="97" r="6" fill="#1e3a5f"/>
+  <circle cx="115" cy="97" r="6" fill="#1e3a5f"/>
+  <path d="M62 56 L100 94 L138 56 L129 54 L100 82 L71 54 Z" fill="#fff" stroke="#1e3a5f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M100 104 L93 111 L100 122 L107 111 Z" fill="#d4a94a" stroke="#1e3a5f" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="100" cy="136" r="11" fill="#d4a94a" stroke="#1e3a5f" stroke-width="2"/>
+  <circle cx="100" cy="136" r="4" fill="#1e3a5f"/>
+  <path d="M72 158 H128" stroke="#1e3a5f" stroke-width="4" stroke-linecap="round"/>
+  <rect x="84" y="150" width="10" height="10" rx="3" fill="#d4a94a" stroke="#1e3a5f" stroke-width="2.5"/>
+  <rect x="106" y="150" width="10" height="10" rx="3" fill="#d4a94a" stroke="#1e3a5f" stroke-width="2.5"/>
+</svg>

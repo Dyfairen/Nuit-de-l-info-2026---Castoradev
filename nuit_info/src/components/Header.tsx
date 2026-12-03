@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { Profile } from "../store/profile";
-import { getCurrentProfile, logout } from "../store/profileRepo";
+import { getCurrentProfile, logout, PROFILE_UPDATED_EVENT } from "../store/profileRepo";
+import OwlLogo from "./OwlLogo";
 
 interface NavItem {
   label: string;
@@ -17,7 +18,7 @@ const NAV_ITEMS: NavItem[] = [
 
 const PROTECTED_PATHS = new Set(["/gacha", "/casino", "/collection"]);
 
-export const PROFILE_UPDATED_EVENT = "castordevs:profile-updated";
+export { PROFILE_UPDATED_EVENT };
 
 export default function Header() {
   const location = useLocation();
@@ -81,20 +82,13 @@ export default function Header() {
           to="/"
           className="tw:group tw:flex tw:items-center tw:gap-3 tw:rounded-lg tw:py-1 tw:no-underline"
         >
-          <span
-            className="tw:flex tw:h-10 tw:w-10 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-xl tw:border tw:border-[var(--color-museum-accent-light)]/40 tw:bg-[var(--color-museum-accent)]/25 tw:text-[var(--color-museum-accent-light)] tw:transition-colors group-hover:tw:bg-[var(--color-museum-accent)]/40"
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 24 24" className="tw:h-5 tw:w-5" fill="none" stroke="currentColor" strokeWidth="1.9">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 20h18M5 20V10m4 10V10m6 10V10m4 10V10M2 10l10-6 10 6H2Z" />
-            </svg>
-          </span>
+          <OwlLogo className="tw:h-11 tw:w-11 tw:shrink-0 tw:transition-transform tw:group-hover:rotate-12" />
           <span className="tw:flex tw:flex-col">
             <span className="tw:text-sm tw:font-extrabold tw:tracking-tight tw:text-white sm:tw:text-base">
-              Musée des réussites
+              Owl Ways Thinking
             </span>
             <span className="tw:text-[11px] tw:font-medium tw:text-[var(--color-museum-muted)]">
-              2006–2046 · Les castordevs
+              Musée des réussites · Les castordevs
             </span>
           </span>
         </Link>

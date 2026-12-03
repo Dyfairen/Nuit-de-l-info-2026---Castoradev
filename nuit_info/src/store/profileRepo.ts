@@ -1,11 +1,16 @@
 // Persistance des profils : seul module qui touche au stockage.
-// Implémentation actuelle : localStorage du navigateur. L'API est asynchrone pour
-// pouvoir la remplacer par des appels à une API REST (backend Docker) sans toucher aux pages.
+// L'identité est gérée par Firebase Auth (UID) ; les données de jeu restent pour l'instant
+// dans le localStorage, indexées par UID. L'API est asynchrone pour pouvoir la remplacer
+// par des appels authentifiés (src/auth/tokens.ts → authFetch) sans toucher aux pages.
 
-import { createProfile, profileIdFromPseudo, type Profile } from "./profile";
+import { signOut, type User } from "firebase/auth";
+import { auth } from "../lib/firebase";
+import { createProfile, type Profile } from "./profile";
 
 const PROFILES_KEY = "castordevs:v1:profiles";
-const SESSION_KEY = "castordevs:v1:session";
+
+/** Événement émis quand le profil ou la session change (écouté par le Header). */
+export const PROFILE_UPDATED_EVENT = "castordevs:profile-updated";
 
 type ProfileMap = Record<string, Profile>;
 
@@ -53,31 +58,39 @@ export function validatePseudo(pseudo: string): string | null {
   return null;
 }
 
-/** Profil de la session en cours, ou null si personne n'est connecté. */
-export async function getCurrentProfile(): Promise<Profile | null> {
-  const id = localStorage.getItem(SESSION_KEY);
-  if (!id) return null;
-  return readProfiles()[id] ?? null;
+/** Pseudo par défaut dérivé du compte Firebase (nom affiché ou début de l'e-mail). */
+function defaultPseudo(user: User): string {
+  const candidates = [user.displayName, user.email?.split("@")[0]];
+  for (const raw of candidates) {
+    const cleaned = (raw ?? "").replace(/[^\p{L}\p{N}_-]/gu, "").slice(0, 20);
+    if (!validatePseudo(cleaned)) return cleaned;
+  }
+  return `Joueur-${user.uid.slice(0, 6)}`;
 }
 
-/** Connecte le joueur ; crée son profil s'il n'existe pas encore. */
-export async function login(pseudo: string): Promise<Profile> {
-  const error = validatePseudo(pseudo);
-  if (error) throw new Error(error);
+/** Récupère (ou crée au premier passage) le profil de jeu associé à un compte Firebase. */
+export async function ensureProfile(user: User, pseudo?: string): Promise<Profile> {
   const profiles = readProfiles();
-  const id = profileIdFromPseudo(pseudo);
-  let profile = profiles[id];
+  let profile = profiles[user.uid];
   if (!profile) {
-    profile = createProfile(pseudo);
-    profiles[id] = profile;
+    profile = createProfile(pseudo ?? defaultPseudo(user), Date.now(), user.uid);
+    profiles[user.uid] = profile;
     writeProfiles(profiles);
   }
-  localStorage.setItem(SESSION_KEY, id);
   return profile;
 }
 
+/** Profil de la session en cours, ou null si personne n'est connecté. */
+export async function getCurrentProfile(): Promise<Profile | null> {
+  if (!auth) return null;
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  if (!user) return null;
+  return ensureProfile(user);
+}
+
 export async function logout(): Promise<void> {
-  localStorage.removeItem(SESSION_KEY);
+  if (auth) await signOut(auth);
 }
 
 export async function saveProfile(profile: Profile): Promise<Profile> {
@@ -92,5 +105,5 @@ export async function deleteProfile(id: string): Promise<void> {
   const profiles = readProfiles();
   delete profiles[id];
   writeProfiles(profiles);
-  if (localStorage.getItem(SESSION_KEY) === id) localStorage.removeItem(SESSION_KEY);
+  if (auth?.currentUser?.uid === id) await signOut(auth);
 }
