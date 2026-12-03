@@ -6,16 +6,17 @@ Feuille de route pour le développement de l'application web (**Les castordevs**
 
 ## 1. Socle technique & Données
 
-- [ ] **Compléter les dépendances du projet** (`package.json`)
-  - [ ] Installer `react-router-dom` et `react-helmet-async` (déjà importés dans `src/App.tsx` et `src/main.tsx`).
-  - [ ] Choisir la solution de persistance (backend dédié dans Docker avec SQLite/PostgreSQL + API REST, ou stockage local / API légère selon l'architecture retenue).
-- [ ] **Modéliser le catalogue de cartes**
-  - [ ] Définir la structure d'une carte (`id`, `nom`, `description`, `année / période`, `catégorie`, `rareté`, `illustration`, `valeurPointsDefausse`, `statistiques`).
-  - [ ] Définir les niveaux de rareté (ex. Commune, Rare, Épique, Légendaire, Mythique) et leur valeur en points lors de la défausse.
-  - [ ] Créer le jeu de cartes initial lié aux réussites de l'Humanité (2006–2046).
-- [ ] **Mettre en place l'état utilisateur & la persistance**
-  - [ ] Profil connecté (`id`, `pseudo`, `points`, `lastGachaPullAt`, `collection`).
-  - [ ] Gestion des doublons (compteur d'exemplaires par carte pour permettre la défausse sans forcément perdre sa carte unique, ou choix libre).
+- [x] **Compléter les dépendances du projet** (`package.json`)
+  - [x] Installer `react-router-dom` et `react-helmet-async` (déjà importés dans `src/App.tsx` et `src/main.tsx`).
+  - [x] Choisir la solution de persistance (backend dédié dans Docker avec SQLite/PostgreSQL + API REST, ou stockage local / API légère selon l'architecture retenue).
+    - ✅ Retenu pour l'instant : `localStorage` derrière `src/store/profileRepo.ts` (API asynchrone, remplaçable par une API REST du backend Docker sans toucher aux pages).
+- [x] **Modéliser le catalogue de cartes**
+  - [x] Définir la structure d'une carte (`id`, `nom`, `description`, `année / période`, `catégorie`, `rareté`, `illustration`, `valeurPointsDefausse`, `statistiques`).
+  - [x] Définir les niveaux de rareté (ex. Commune, Rare, Épique, Légendaire, Mythique) et leur valeur en points lors de la défausse.
+  - [x] Créer le jeu de cartes initial lié aux réussites de l'Humanité (2006–2046).
+- [x] **Mettre en place l'état utilisateur & la persistance**
+  - [x] Profil connecté (`id`, `pseudo`, `points`, `lastGachaPullAt`, `collection`).
+  - [x] Gestion des doublons (compteur d'exemplaires par carte pour permettre la défausse sans forcément perdre sa carte unique, ou choix libre).
 
 ---
 
