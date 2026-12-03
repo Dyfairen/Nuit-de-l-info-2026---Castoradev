@@ -243,14 +243,14 @@ const DEFINITIONS: CardDefinition[] = [
     statistiques: { impact: 100, innovation: 90, portee: 100 },
   },
 
-  // ——— Mythiques ———
+  // ——— Futur ———
   {
     id: "crispr-cas9",
     nom: "Les ciseaux génétiques CRISPR",
     description: "Emmanuelle Charpentier et Jennifer Doudna montrent qu'on peut modifier l'ADN avec précision, un outil récompensé par le prix Nobel.",
     annee: "2012",
     categorie: "sante",
-    rarete: "mythique",
+    rarete: "futur",
     illustration: "✂️",
     statistiques: { impact: 100, innovation: 100, portee: 90 },
   },
@@ -284,7 +284,7 @@ const DEFINITIONS: CardDefinition[] = [
     description: "Scénario imaginé : la première centrale à fusion livre de l'électricité en continu au réseau électrique.",
     annee: "2046",
     categorie: "environnement",
-    rarete: "mythique",
+    rarete: "futur",
     illustration: "⚡",
     statistiques: { impact: 100, innovation: 100, portee: 100 },
     prospective: true,

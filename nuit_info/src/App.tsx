@@ -4,6 +4,7 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 
 const Exemple = lazy(() => import("./pages/Exemple"));
+const Gacha = lazy(() => import("./pages/Gacha"));
 const MentionsLegales = lazy(() => import("./pages/MentionsLegales"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -81,6 +82,7 @@ function App() {
           {/* Pages existantes : affichées avec le header et le footer */}
           <Route element={<Layout />}>
             <Route path="/exemple" element={<Exemple />} />
+            <Route path="/gacha" element={<Gacha />} />
             <Route path="/mentions-legales" element={<MentionsLegales />} />
           </Route>
           {/* Catch-all : toute URL inconnue renvoie la page 404 (sans header/footer) */}
