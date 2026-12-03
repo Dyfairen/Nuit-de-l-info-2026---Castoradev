@@ -80,7 +80,7 @@
   --color-rarity-rare: #3b82f6;
   --color-rarity-epique: #a855f7;
   --color-rarity-legendaire: #f59e0b;
-  --color-rarity-mythique: #ef4444;
+  --color-rarity-futur: #ef4444;
 }
 
 :root {
@@ -109,7 +109,7 @@
   --color-rarity-rare: #3b82f6;
   --color-rarity-epique: #a855f7;
   --color-rarity-legendaire: #f59e0b;
-  --color-rarity-mythique: #ef4444;
+  --color-rarity-futur: #ef4444;
 }
 
 @layer base {
@@ -420,7 +420,7 @@
     background-color: rgba(245, 158, 11, 0.16);
   }
 
-  .rarity-mythique {
+  .rarity-futur {
     color: #f87171;
     background-color: rgba(239, 68, 68, 0.16);
   }
@@ -438,6 +438,39 @@
     font-size: 0.875rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Animations sobres du gacha Wikimaster (GPU: transform + opacity uniquement) */
+  .wikimaster-pack-opening {
+    animation: wikimaster-pack-pulse 0.85s ease-in-out infinite;
+  }
+
+  .wikimaster-card-reveal {
+    animation: wikimaster-card-flip 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes wikimaster-pack-pulse {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.03) rotate(-1.5deg);
+  }
+  75% {
+    transform: scale(1.03) rotate(1.5deg);
+  }
+}
+
+@keyframes wikimaster-card-flip {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(75deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) scale(1);
   }
 }
 

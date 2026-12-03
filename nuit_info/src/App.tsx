@@ -3,7 +3,9 @@ import { lazy, Suspense, useEffect } from "react";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 
+const Home = lazy(() => import("./pages/Home"));
 const Exemple = lazy(() => import("./pages/Exemple"));
+const Gacha = lazy(() => import("./pages/Gacha"));
 const MentionsLegales = lazy(() => import("./pages/MentionsLegales"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
@@ -82,7 +84,9 @@ function App() {
         <Routes>
           {/* Pages existantes : affichées avec le header et le footer */}
           <Route element={<Layout />}>
+            <Route path="/" element={<Home />} />
             <Route path="/exemple" element={<Exemple />} />
+            <Route path="/gacha" element={<Gacha />} />
             <Route path="/mentions-legales" element={<MentionsLegales />} />
             <Route path="/login" element={<Login />} />
             <Route path="/inscription" element={<SignUp />} />

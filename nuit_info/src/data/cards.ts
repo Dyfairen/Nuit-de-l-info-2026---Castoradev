@@ -2,7 +2,7 @@
 // Les événements jusqu'en 2026 sont réels ; ceux d'après sont marqués `prospective`.
 
 import { RARITIES } from "./rarities";
-import type { Card, CardDefinition } from "./types";
+import type { Card, CardDefinition, CasinoGameId } from "./types";
 
 const DEFINITIONS: CardDefinition[] = [
   // ——— Communes ———
@@ -243,14 +243,14 @@ const DEFINITIONS: CardDefinition[] = [
     statistiques: { impact: 100, innovation: 90, portee: 100 },
   },
 
-  // ——— Mythiques ———
+  // ——— Futur ———
   {
     id: "crispr-cas9",
     nom: "Les ciseaux génétiques CRISPR",
     description: "Emmanuelle Charpentier et Jennifer Doudna montrent qu'on peut modifier l'ADN avec précision, un outil récompensé par le prix Nobel.",
     annee: "2012",
     categorie: "sante",
-    rarete: "mythique",
+    rarete: "futur",
     illustration: "✂️",
     statistiques: { impact: 100, innovation: 100, portee: 90 },
   },
@@ -284,10 +284,45 @@ const DEFINITIONS: CardDefinition[] = [
     description: "Scénario imaginé : la première centrale à fusion livre de l'électricité en continu au réseau électrique.",
     annee: "2046",
     categorie: "environnement",
-    rarete: "mythique",
+    rarete: "futur",
     illustration: "⚡",
     statistiques: { impact: 100, innovation: 100, portee: 100 },
     prospective: true,
+  },
+
+  // ——— Cartes Uniques Exclusives du Casino ———
+  {
+    id: "jackpot-dore",
+    nom: "Jackpot Doré",
+    description: "Relique exclusive de la Machine à sous : symbole légendaire d'un alignement parfait des astres et de la fortune numérique.",
+    annee: "2026",
+    categorie: "exploit",
+    rarete: "mythique",
+    illustration: "👑",
+    statistiques: { impact: 95, innovation: 85, portee: 100 },
+    casinoExclusive: "slot",
+  },
+  {
+    id: "as-de-lombre",
+    nom: "As de l'Ombre",
+    description: "Carte secrète de la table de Blackjack : maîtrisée par les stratèges capables de lire les probabilités à 21.",
+    annee: "2026",
+    categorie: "societe",
+    rarete: "mythique",
+    illustration: "🂡",
+    statistiques: { impact: 90, innovation: 95, portee: 90 },
+    casinoExclusive: "blackjack",
+  },
+  {
+    id: "double-zero",
+    nom: "Double Zéro",
+    description: "Talisman rarissime de la Roulette Américaine : capture la case verte 00 au moment exact où la bille s'arrête.",
+    annee: "2026",
+    categorie: "science",
+    rarete: "mythique",
+    illustration: "🎡",
+    statistiques: { impact: 92, innovation: 92, portee: 96 },
+    casinoExclusive: "roulette",
   },
 ];
 
@@ -302,3 +337,24 @@ export const CARDS_BY_ID: ReadonlyMap<string, Card> = new Map(CARDS.map((c) => [
 export function getCard(id: string): Card | undefined {
   return CARDS_BY_ID.get(id);
 }
+
+/** Cartes uniques exclusives gagnables dans chaque zone du casino. */
+export const CASINO_EXCLUSIVE_CARDS: Record<CasinoGameId, Card> = {
+  slot: CARDS_BY_ID.get("jackpot-dore")!,
+  blackjack: CARDS_BY_ID.get("as-de-lombre")!,
+  roulette: CARDS_BY_ID.get("double-zero")!,
+};
+
+/** Deck de départ de 12 cartes (10 modèles distincts + 2 doublons) pour tester immédiatement le casino. */
+export const STARTER_DECK_COLLECTION: Readonly<Record<string, number>> = {
+  "smartphone-tactile": 2,
+  "lhc-demarrage": 1,
+  "kepler-lancement": 1,
+  "burj-khalifa": 1,
+  "dart-asteroide": 1,
+  "curiosity-mars": 2,
+  "atterrissage-fusee": 1,
+  "ingenuity-vol": 1,
+  "james-webb": 1,
+  "boson-de-higgs": 1,
+};

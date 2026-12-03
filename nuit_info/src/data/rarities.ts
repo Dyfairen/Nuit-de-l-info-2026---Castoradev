@@ -29,8 +29,8 @@ export const RARITIES = {
     tauxGacha: 0.04,
     couleur: "#f59e0b",
   },
-  mythique: {
-    label: "Mythique",
+  futur: {
+    label: "Futur",
     ordre: 5,
     valeurPointsDefausse: 250,
     tauxGacha: 0.01,

@@ -12,7 +12,7 @@ Feuille de route pour le développement de l'application web (**Les castordevs**
     - ✅ Retenu pour l'instant : `localStorage` derrière `src/store/profileRepo.ts` (API asynchrone, remplaçable par une API REST du backend Docker sans toucher aux pages).
 - [x] **Modéliser le catalogue de cartes**
   - [x] Définir la structure d'une carte (`id`, `nom`, `description`, `année / période`, `catégorie`, `rareté`, `illustration`, `valeurPointsDefausse`, `statistiques`).
-  - [x] Définir les niveaux de rareté (ex. Commune, Rare, Épique, Légendaire, Mythique) et leur valeur en points lors de la défausse.
+  - [x] Définir les niveaux de rareté (ex. Commune, Rare, Épique, Légendaire, Futur) et leur valeur en points lors de la défausse.
   - [x] Créer le jeu de cartes initial lié aux réussites de l'Humanité (2006–2046).
 - [x] **Mettre en place l'état utilisateur & la persistance**
   - [x] Profil connecté (`id`, `pseudo`, `points`, `lastGachaPullAt`, `collection`).
@@ -40,10 +40,10 @@ Feuille de route pour le développement de l'application web (**Les castordevs**
 ## 3. Pages à développer
 
 ### Page d'accueil (`/`)
-- [ ] Concevoir la landing page présentant le concept (*Musée des réussites de l'Humanité* + collection de cartes Gacha & Casino).
-- [ ] Mettre en avant les fonctionnalités principales (tirage gratuit périodique, machine à sous, collection).
-- [ ] Ajouter les appels à l'action (bouton vers `/login` si déconnecté, ou accès rapide vers `/gacha`, `/casino`, `/collection` si connecté).
-- [ ] Mettre à jour `src/components/Header.tsx`, `src/components/Footer.tsx` et les routes dans `src/App.tsx`.
+- [x] Concevoir la landing page présentant le concept (*Musée des réussites de l'Humanité* + collection de cartes Gacha & Casino).
+- [x] Mettre en avant les fonctionnalités principales (tirage gratuit périodique, machine à sous, collection).
+- [x] Ajouter les appels à l'action (bouton vers `/login` si déconnecté, ou accès rapide vers `/gacha`, `/casino`, `/collection` si connecté).
+- [x] Mettre à jour `src/components/Header.tsx`, `src/components/Footer.tsx` et les routes dans `src/App.tsx`.
 
 ### Page de login (`/login`)
 - [ ] Créer le formulaire de connexion (et éventuellement inscription / création rapide de profil).
@@ -53,12 +53,12 @@ Feuille de route pour le développement de l'application web (**Les castordevs**
 - [ ] Intégrer l'information transparente sur les données stockées (*Conforme by design*).
 
 ### Page de gacha de cartes à la Wikimaster (`/gacha`) — *Connecté uniquement*
-- [ ] Implémenter le tirage principal type *Wikimaster* avec **délais de rechargement (cooldown)**.
-- [ ] Afficher un compte à rebours en temps réel lorsque le tirage est en recharge (temps restant avant le prochain pack/tirage gratuit).
-- [ ] Définir la table de probabilités standard du gacha Wikimaster (taux de drop par rareté).
-- [ ] Ajouter une animation d'ouverture / révélation de la carte tirée.
-- [ ] Enregistrer la carte obtenue dans la collection du joueur (indiquer « Nouvelle carte ! » ou « Doublon »).
-- [ ] Bloquer/sécuriser le tirage tant que le délai de rechargement n'est pas écoulé.
+- [x] Implémenter le tirage principal type *Wikimaster* avec **délais de rechargement (cooldown)**.
+- [x] Afficher un compte à rebours en temps réel lorsque le tirage est en recharge (temps restant avant le prochain pack/tirage gratuit).
+- [x] Définir la table de probabilités standard du gacha Wikimaster (taux de drop par rareté).
+- [x] Ajouter une animation d'ouverture / révélation de la carte tirée.
+- [x] Enregistrer la carte obtenue dans la collection du joueur (indiquer « Nouvelle carte ! » ou « Doublon »).
+- [x] Bloquer/sécuriser le tirage tant que le délai de rechargement n'est pas écoulé.
 
 ### Page Casino « Machine à sous » (`/casino`) — *Connecté uniquement*
 - [ ] Concevoir l'interface de la machine à sous (rouleaux animés, levier / bouton de *spin*, retour visuel et sonore optionnel).

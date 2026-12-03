@@ -29,8 +29,8 @@ export default function Footer() {
 
   return (
     <footer className="tw:mt-auto tw:border-t tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)]/85">
-      <div className="tw:mx-auto tw:max-w-7xl tw:px-4 tw:py-10 sm:tw:px-6 lg:tw:px-8">
-        <div className="tw:grid tw:grid-cols-1 tw:gap-8 md:tw:grid-cols-3">
+      <div className="tw:mx-auto tw:max-w-7xl tw:px-4 tw:py-10 tw:sm:px-6 tw:lg:px-8">
+        <div className="tw:grid tw:grid-cols-1 tw:gap-8 tw:md:grid-cols-3">
           {/* Présentation */}
           <div>
             <p className="tw:text-base tw:font-extrabold tw:text-white">
@@ -63,7 +63,7 @@ export default function Footer() {
                       className={`tw:inline-block tw:py-0.5 tw:text-sm tw:no-underline tw:transition-colors ${
                         isActive
                           ? "tw:font-semibold tw:text-[var(--color-museum-accent-light)]"
-                          : "tw:text-[var(--color-museum-muted)] hover:tw:text-white"
+                          : "tw:text-[var(--color-museum-muted)] tw:hover:text-white"
                       }`}
                     >
                       {link.label}
@@ -90,7 +90,7 @@ export default function Footer() {
                       className={`tw:inline-block tw:py-0.5 tw:text-sm tw:no-underline tw:transition-colors ${
                         isActive
                           ? "tw:font-semibold tw:text-[var(--color-museum-accent-light)]"
-                          : "tw:text-[var(--color-museum-muted)] hover:tw:text-white"
+                          : "tw:text-[var(--color-museum-muted)] tw:hover:text-white"
                       }`}
                     >
                       {link.label}
@@ -103,7 +103,7 @@ export default function Footer() {
         </div>
 
         {/* Barre inférieure */}
-        <div className="tw:mt-8 tw:flex tw:flex-col tw:items-start tw:justify-between tw:gap-4 tw:border-t tw:border-[var(--color-museum-border)] tw:pt-6 tw:text-xs tw:text-[var(--color-museum-muted)] sm:tw:flex-row sm:tw:items-center">
+        <div className="tw:mt-8 tw:flex tw:flex-col tw:items-start tw:justify-between tw:gap-4 tw:border-t tw:border-[var(--color-museum-border)] tw:pt-6 tw:text-xs tw:text-[var(--color-museum-muted)] tw:sm:flex-row tw:sm:items-center">
           <p>
             © 2026 Les castordevs — Projet open-source &amp; pédagogique (Nuit de l&apos;Info 2026).
             Aucun enjeu financier réel.

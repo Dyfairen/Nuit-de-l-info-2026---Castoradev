@@ -90,12 +90,12 @@ export default function MentionsLegales() {
           </p>
         </header>
 
-        <div className="tw:grid tw:grid-cols-1 tw:gap-8 lg:tw:grid-cols-12">
+        <div className="tw:grid tw:grid-cols-1 tw:gap-8 tw:lg:grid-cols-12">
           {/* Sommaire latéral */}
-          <aside className="lg:tw:col-span-4">
+          <aside className="tw:lg:col-span-4">
             <nav
               aria-label="Sommaire des mentions légales"
-              className="museum-panel tw:p-5 lg:tw:sticky lg:tw:top-24"
+              className="museum-panel tw:p-5 tw:lg:sticky tw:lg:top-24"
             >
               <h2 className="tw:text-sm tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-accent-light)]">
                 Sommaire
@@ -105,7 +105,7 @@ export default function MentionsLegales() {
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className="tw:block tw:rounded-lg tw:px-3 tw:py-2 tw:text-sm tw:text-[var(--color-museum-muted)] tw:no-underline tw:transition-colors hover:tw:bg-white/5 hover:tw:text-white"
+                      className="tw:block tw:rounded-lg tw:px-3 tw:py-2 tw:text-sm tw:text-[var(--color-museum-muted)] tw:no-underline tw:transition-colors tw:hover:bg-white/5 tw:hover:text-white"
                     >
                       {item.label}
                     </a>
@@ -128,7 +128,7 @@ export default function MentionsLegales() {
           </aside>
 
           {/* Contenu juridique */}
-          <div className="tw:space-y-6 lg:tw:col-span-8">
+          <div className="tw:space-y-6 tw:lg:col-span-8">
             {/* 1. Éditeur */}
             <section id="editeur" className="museum-panel tw:scroll-mt-24 tw:p-6">
               <h2 className="tw:text-xl tw:font-bold tw:text-white">
