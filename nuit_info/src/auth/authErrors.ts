@@ -3,7 +3,7 @@
 
 import { FirebaseError } from "firebase/app";
 
-export type AuthAction = "login" | "signup" | "reset" | "google";
+export type AuthAction = "login" | "signup" | "reset" | "google" | "delete";
 
 const GENERIC = "Une erreur est survenue. Veuillez réessayer.";
 
@@ -24,9 +24,15 @@ export function authErrorMessage(error: unknown, action: AuthAction): string | n
     case "auth/user-not-found":
     case "auth/wrong-password":
     case "auth/invalid-email":
+      if (action === "delete") {
+        return "Mot de passe incorrect.";
+      }
       return action === "signup"
         ? "Adresse e-mail invalide."
         : "Adresse e-mail ou mot de passe incorrect.";
+
+    case "auth/requires-recent-login":
+      return "Votre session est trop ancienne pour cette action sensible. Veuillez revalider votre connexion puis réessayer.";
 
     case "auth/email-already-in-use":
     case "auth/account-exists-with-different-credential":

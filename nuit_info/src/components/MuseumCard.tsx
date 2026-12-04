@@ -22,10 +22,10 @@ const RARITY_CARD_FRAMES: Record<
   }
 > = {
   commune: {
-    borderClass: "tw:border-slate-400/50",
-    glowStyle: "0 14px 36px -12px rgba(156, 163, 175, 0.3)",
-    artGradient: "tw:from-slate-800/90 tw:via-slate-900/95 tw:to-[var(--color-museum-bg)]",
-    barColor: "tw:bg-slate-400",
+    borderClass: "tw:border-emerald-400/55",
+    glowStyle: "0 14px 36px -12px rgba(34, 197, 94, 0.35)",
+    artGradient: "tw:from-emerald-950/90 tw:via-slate-900/95 tw:to-[var(--color-museum-bg)]",
+    barColor: "tw:bg-emerald-400",
   },
   rare: {
     borderClass: "tw:border-blue-400/65",

@@ -19,7 +19,7 @@ import {
   getGachaState,
   type Profile,
 } from "../store/profile";
-import { getCurrentProfile, saveProfile } from "../store/profileRepo";
+import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
 
 type RevealPhase = "idle" | "opening" | "revealed";
 
@@ -74,6 +74,16 @@ export default function Gacha() {
     };
   }, []);
 
+  const profileId = profile?.id ?? null;
+
+  useEffect(() => {
+    if (!profileId) return;
+    return subscribeToProfile(profileId, (synced) => {
+      setProfile(synced);
+      setNow(Date.now());
+    });
+  }, [profileId]);
+
   const gachaState = profile ? getGachaState(profile, now) : null;
   const isRecharging = gachaState !== null && !gachaState.isFull;
 
@@ -104,8 +114,13 @@ export default function Gacha() {
     setIsSavingPull(true);
 
     try {
-      const outcome = executeFreeGachaPull(profile, pullTime);
-      const saved = await saveProfile(outcome.profile);
+      const { profile: saved, result: outcome } = await runProfileTransaction(
+        profile,
+        (latest, txNow) => {
+          const res = executeFreeGachaPull(latest, txNow);
+          return { profile: res.profile, result: res };
+        },
+      );
       setProfile(saved);
       setLastOutcome({ ...outcome, profile: saved });
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));

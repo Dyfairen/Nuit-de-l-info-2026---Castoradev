@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { Profile } from "../store/profile";
-import { getCurrentProfile, logout, PROFILE_UPDATED_EVENT } from "../store/profileRepo";
+import { getCurrentProfile, logout, PROFILE_UPDATED_EVENT, subscribeToProfile } from "../store/profileRepo";
+import AccountModal from "./auth/AccountModal";
 import OwlLogo from "./OwlLogo";
 
 interface NavItem {
@@ -25,6 +26,7 @@ export default function Header() {
   const navigate = useNavigate();
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   const menuOpen = menuOpenPath === location.pathname;
 
   useEffect(() => {
@@ -51,6 +53,13 @@ export default function Header() {
     };
   }, [location.pathname]);
 
+  const profileId = profile?.id ?? null;
+
+  useEffect(() => {
+    if (!profileId) return;
+    return subscribeToProfile(profileId, setProfile);
+  }, [profileId]);
+
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -72,6 +81,17 @@ export default function Header() {
   const handleLogout = async () => {
     await logout();
     setProfile(null);
+    setAccountOpen(false);
+    setMenuOpenPath(null);
+    window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
+    if (PROTECTED_PATHS.has(location.pathname)) {
+      navigate("/");
+    }
+  };
+
+  const handleAccountDeleted = () => {
+    setProfile(null);
+    setAccountOpen(false);
     setMenuOpenPath(null);
     window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
     if (PROTECTED_PATHS.has(location.pathname)) {
@@ -128,9 +148,15 @@ export default function Header() {
                   <span aria-hidden="true">🪙</span>
                   <span>{profile.coins} coins</span>
                 </span>
-                <span className="tw:max-w-[9rem] tw:truncate tw:text-sm tw:font-semibold tw:text-white">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen(true)}
+                  title="Gérer mon compte"
+                  aria-label={`Gérer le compte de ${profile.pseudo}`}
+                  className="tw:max-w-[10rem] tw:cursor-pointer tw:truncate tw:rounded-lg tw:border tw:border-transparent tw:bg-transparent tw:px-2 tw:py-1 tw:text-sm tw:font-semibold tw:text-white tw:transition-colors hover:tw:border-[var(--color-museum-border)] hover:tw:bg-white/5"
+                >
                   {profile.pseudo}
-                </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
@@ -197,7 +223,16 @@ export default function Header() {
             {profile ? (
               <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
                 <div className="tw:flex tw:items-center tw:gap-2.5">
-                  <span className="tw:text-sm tw:font-semibold tw:text-white">{profile.pseudo}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpenPath(null);
+                      setAccountOpen(true);
+                    }}
+                    className="tw:cursor-pointer tw:rounded-lg tw:border tw:border-[var(--color-museum-border)] tw:bg-white/5 tw:px-2.5 tw:py-1 tw:text-sm tw:font-semibold tw:text-white"
+                  >
+                    {profile.pseudo}
+                  </button>
                   <span className="points-pill">{profile.coins} coins</span>
                 </div>
                 <button
@@ -215,6 +250,14 @@ export default function Header() {
             )}
           </div>
         </div>
+      )}
+
+      {accountOpen && profile && (
+        <AccountModal
+          profile={profile}
+          onClose={() => setAccountOpen(false)}
+          onDeleted={handleAccountDeleted}
+        />
       )}
     </header>
   );

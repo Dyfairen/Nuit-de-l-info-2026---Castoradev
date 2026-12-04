@@ -10,7 +10,7 @@ import { SlotMachineGame } from "../components/casino/SlotMachineGame";
 import { STARTER_DECK_COLLECTION } from "../data/cards";
 import type { Card, CasinoGameId } from "../data/types";
 import { STARTING_COINS, type Profile } from "../store/profile";
-import { getCurrentProfile, saveProfile } from "../store/profileRepo";
+import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
 import { casinoAudio } from "../utils/casinoAudio";
 import { totalCardsInCollection } from "../utils/casinoRewards";
 
@@ -77,6 +77,16 @@ export default function Casino() {
     };
   }, []);
 
+  const profileId = profile?.id ?? null;
+
+  useEffect(() => {
+    if (!profileId) return;
+    return subscribeToProfile(profileId, (synced) => {
+      profileRef.current = synced;
+      setProfile(synced);
+    });
+  }, [profileId]);
+
   // Touche Échap pour quitter une table de jeu et revenir dans la salle 3D
   useEffect(() => {
     if (!focusedGame) return;
@@ -93,10 +103,21 @@ export default function Casino() {
   const handleUpdateCollection = useCallback(async (nextCollection: Record<string, number>) => {
     const current = profileRef.current;
     if (current) {
-      const updated: Profile = { ...current, collection: nextCollection };
-      setProfile(updated);
-      profileRef.current = updated;
-      await saveProfile(updated);
+      const prevCollection = current.collection;
+      const allIds = new Set([...Object.keys(prevCollection), ...Object.keys(nextCollection)]);
+      const { profile: saved } = await runProfileTransaction(current, (latest) => {
+        const merged = { ...latest.collection };
+        for (const id of allIds) {
+          const delta = (nextCollection[id] ?? 0) - (prevCollection[id] ?? 0);
+          if (delta === 0) continue;
+          const nextCount = Math.max(0, (merged[id] ?? 0) + delta);
+          if (nextCount > 0) merged[id] = nextCount;
+          else delete merged[id];
+        }
+        return { profile: { ...latest, collection: merged }, result: null };
+      });
+      profileRef.current = saved;
+      setProfile(saved);
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
     } else {
       setGuestCollection(nextCollection);
@@ -107,18 +128,22 @@ export default function Casino() {
     async ({ coinsDelta, rewardCards = [] }: { coinsDelta: number; rewardCards?: Card[] }) => {
       const current = profileRef.current;
       if (current) {
-        const nextCollection = { ...current.collection };
-        for (const card of rewardCards) {
-          nextCollection[card.id] = (nextCollection[card.id] ?? 0) + 1;
-        }
-        const updated: Profile = {
-          ...current,
-          coins: Math.max(0, current.coins + coinsDelta),
-          collection: nextCollection,
-        };
-        setProfile(updated);
-        profileRef.current = updated;
-        await saveProfile(updated);
+        const { profile: saved } = await runProfileTransaction(current, (latest) => {
+          const nextCollection = { ...latest.collection };
+          for (const card of rewardCards) {
+            nextCollection[card.id] = (nextCollection[card.id] ?? 0) + 1;
+          }
+          return {
+            profile: {
+              ...latest,
+              coins: Math.max(0, latest.coins + coinsDelta),
+              collection: nextCollection,
+            },
+            result: null,
+          };
+        });
+        profileRef.current = saved;
+        setProfile(saved);
         window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       } else {
         setGuestCoins((prev) => Math.max(0, prev + coinsDelta));

@@ -15,7 +15,7 @@ import {
   getCopies,
   type Profile,
 } from "../store/profile";
-import { getCurrentProfile, saveProfile } from "../store/profileRepo";
+import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
 
 type OwnershipFilter = "all" | "owned" | "missing" | "duplicates";
 type SortOption = "catalog" | "rarity-desc" | "rarity-asc" | "copies-desc" | "year-desc";
@@ -71,6 +71,15 @@ export default function Collection() {
       window.removeEventListener(PROFILE_UPDATED_EVENT, handleSync);
     };
   }, []);
+
+  const profileId = profile?.id ?? null;
+
+  useEffect(() => {
+    if (!profileId) return;
+    return subscribeToProfile(profileId, (synced) => {
+      setProfile(synced);
+    });
+  }, [profileId]);
 
   useEffect(() => {
     if (!selectedCard) return;
@@ -150,8 +159,10 @@ export default function Collection() {
     setFeedback(null);
     setIsSaving(true);
     try {
-      const res = discard(profile, selectedCard.id, countToDiscard, { keepOne });
-      const saved = await saveProfile(res.profile);
+      const { profile: saved, result: res } = await runProfileTransaction(profile, (latest) => {
+        const discardRes = discard(latest, selectedCard.id, countToDiscard, { keepOne });
+        return { profile: discardRes.profile, result: discardRes };
+      });
       setProfile(saved);
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       setFeedback(
@@ -176,24 +187,26 @@ export default function Collection() {
     setFeedback(null);
     setIsSaving(true);
     try {
-      let current = profile;
-      let totalCoins = 0;
-      let totalDiscarded = 0;
-      for (const cardId of Object.keys(profile.collection)) {
-        if (!getCard(cardId)) continue;
-        const extra = discardableCopies(current, cardId, { keepOne: true });
-        if (extra > 0) {
-          const res = discard(current, cardId, extra, { keepOne: true });
-          current = res.profile;
-          totalCoins += res.coinsGagnes;
-          totalDiscarded += extra;
+      const { profile: saved, result: summary } = await runProfileTransaction(profile, (latest) => {
+        let current = latest;
+        let totalCoins = 0;
+        let totalDiscarded = 0;
+        for (const cardId of Object.keys(latest.collection)) {
+          if (!getCard(cardId)) continue;
+          const extra = discardableCopies(current, cardId, { keepOne: true });
+          if (extra > 0) {
+            const res = discard(current, cardId, extra, { keepOne: true });
+            current = res.profile;
+            totalCoins += res.coinsGagnes;
+            totalDiscarded += extra;
+          }
         }
-      }
-      const saved = await saveProfile(current);
+        return { profile: current, result: { totalCoins, totalDiscarded } };
+      });
       setProfile(saved);
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       setFeedback(
-        `${totalDiscarded} doublon(s) défaussé(s) pour un total de +${totalCoins} coins !`,
+        `${summary.totalDiscarded} doublon(s) défaussé(s) pour un total de +${summary.totalCoins} coins !`,
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Erreur lors de la défausse des doublons.");

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
+import DeleteAccountPanel from "../components/auth/DeleteAccountPanel";
 import { CARDS, CASINO_EXCLUSIVE_CARDS } from "../data/cards";
 import { RARITIES, RARITY_IDS } from "../data/rarities";
 import {
@@ -11,7 +12,7 @@ import {
   STARTING_COINS,
   type Profile,
 } from "../store/profile";
-import { deleteProfile, getCurrentProfile } from "../store/profileRepo";
+import { getCurrentProfile } from "../store/profileRepo";
 
 const SUMMARY_LINKS = [
   { id: "editeur", label: "1. Éditeur & Cadre du projet" },
@@ -52,14 +53,11 @@ export default function MentionsLegales() {
     };
   }, []);
 
-  const handleDeleteProfileData = async () => {
-    if (!profile) return;
-    const deletedPseudo = profile.pseudo;
-    await deleteProfile(profile.id);
+  const handleAccountDeleted = (deletedPseudo: string) => {
     setProfile(null);
     setConfirmDelete(false);
     setDeletedMessage(
-      `Le profil « ${deletedPseudo} », sa collection en base de données et son cache local ont été supprimés.`,
+      `Le compte « ${deletedPseudo} », sa collection en base de données et son cache local ont été définitivement supprimés.`,
     );
     window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
   };
@@ -284,21 +282,13 @@ export default function MentionsLegales() {
                         Supprimer mon profil, ma collection et mes données
                       </button>
                     ) : (
-                      <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteProfileData()}
-                          className="btn btn-danger"
-                        >
-                          Confirmer la suppression définitive
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(false)}
-                          className="btn btn-secondary"
-                        >
-                          Annuler
-                        </button>
+                      <div className="tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)]/80 tw:p-4">
+                        <DeleteAccountPanel
+                          profile={profile}
+                          idPrefix="legal-delete"
+                          onCancel={() => setConfirmDelete(false)}
+                          onDeleted={handleAccountDeleted}
+                        />
                       </div>
                     )}
                   </div>

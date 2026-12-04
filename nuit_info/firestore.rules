@@ -113,8 +113,34 @@ service cloud.firestore {
       && request.resource.data.updatedAt is int;
     }
 
+    function validGachaTransition() {
+      let oldPulls = resource.data.gachaPulls;
+      let oldAnchor = resource.data.gachaRechargeAt;
+      let newPulls = request.resource.data.gachaPulls;
+      let newAnchor = request.resource.data.gachaRechargeAt;
+      let serverNow = request.time.toMillis();
+
+      return !resource.data.keys().hasAll(['gachaPulls', 'gachaRechargeAt'])
+        || (newPulls == oldPulls && newAnchor == oldAnchor)
+        || (
+          (oldPulls >= 10 || oldAnchor == null)
+          && newPulls <= 10
+          && (newAnchor == null || (newAnchor >= serverNow - 120000 && newAnchor <= serverNow + 120000))
+        )
+        || (
+          oldPulls < 10
+          && oldAnchor != null
+          && (newPulls - oldPulls) * 600000 <= (serverNow + 120000 - oldAnchor)
+          && (
+            (newAnchor == null && newPulls == 10)
+            || (newAnchor != null && newAnchor >= oldAnchor && newAnchor <= serverNow + 120000)
+          )
+        );
+    }
+
     // 1. Table des utilisateurs (`users/{uid}`)
-    // Propriétaire : accès à son propre document sans pouvoir s'auto-promouvoir admin.
+    // Propriétaire : accès à son propre document sans pouvoir s'auto-promouvoir admin
+    // ni contourner le délai de recharge gacha côté horloge serveur.
     // Administrateur (`role == 'admin'`) : accès complet pour gérer la base utilisateurs.
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
@@ -125,7 +151,7 @@ service cloud.firestore {
       );
 
       allow update: if validUserPayload(userId) && (
-        (isOwner(userId) && request.resource.data.role == resource.data.role) ||
+        (isOwner(userId) && request.resource.data.role == resource.data.role && validGachaTransition()) ||
         isAdmin()
       );
 

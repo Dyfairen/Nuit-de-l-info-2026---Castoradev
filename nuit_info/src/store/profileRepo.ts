@@ -5,12 +5,21 @@
 // - `collections/{uid}` : collection de cartes possédées (userId, cards, totalCards, uniqueCards, duplicateCards, updatedAt)
 // avec un cache localStorage en repli hors-ligne.
 
-import { signOut, type User } from "firebase/auth";
-import { doc, getDoc, writeBatch, type Firestore } from "firebase/firestore";
+import {
+  deleteUser,
+  EmailAuthProvider,
+  GoogleAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  signOut,
+  type User,
+} from "firebase/auth";
+import { doc, getDoc, onSnapshot, runTransaction, writeBatch, type Firestore } from "firebase/firestore";
 import {
   buildDevProfile,
   clearDevSessionAccount,
   findDevAccountByEmail,
+  findDevAccountByUid,
   getDevSessionAccount,
 } from "../auth/devAccounts";
 import { auth, db, FIRESTORE_COLLECTIONS } from "../lib/firebase";
@@ -459,30 +468,222 @@ export async function saveProfile(profile: Profile): Promise<Profile> {
   return normalizedProfile;
 }
 
-/** Supprime le profil et ses données (droit à l'effacement, « Conforme by design »). */
-export async function deleteProfile(id: string): Promise<void> {
-  removeLocalProfile(id);
+/**
+ * Exécute une mutation atomique sur `users/{uid}` et `collections/{uid}` via une transaction Firestore.
+ * Empêche deux machines ou onglets simultanés de consommer un même tirage en double ou d'écraser leurs cartes.
+ */
+export async function runProfileTransaction<T>(
+  fallbackProfile: Profile,
+  mutate: (latest: Profile, now: number) => { profile: Profile; result: T },
+): Promise<{ profile: Profile; result: T }> {
+  const now = Date.now();
 
-  const devSession = getDevSessionAccount();
-  if (devSession?.uid === id) {
-    clearDevSessionAccount();
+  if (db && auth?.currentUser?.uid === fallbackProfile.id) {
+    const firestore = db;
+    const userRef = doc(firestore, FIRESTORE_COLLECTIONS.users, fallbackProfile.id);
+    const collectionRef = doc(firestore, FIRESTORE_COLLECTIONS.collections, fallbackProfile.id);
+
+    const outcome = await runTransaction(firestore, async (tx) => {
+      const [userSnap, collectionSnap] = await Promise.all([tx.get(userRef), tx.get(collectionRef)]);
+      const parsedUser = userSnap.exists() ? parseFirestoreUserDoc(userSnap.data()) : null;
+      const parsedCollection = collectionSnap.exists() ? parseFirestoreCollectionDoc(collectionSnap.data()) : null;
+
+      const latest: Profile = parsedUser
+        ? normalizeGachaRecharge(
+            {
+              id: parsedUser.doc.id,
+              pseudo: parsedUser.doc.pseudo,
+              role: parsedUser.doc.role,
+              coins: parsedUser.doc.coins,
+              gachaPulls: parsedUser.doc.gachaPulls,
+              gachaRechargeAt: parsedUser.doc.gachaRechargeAt,
+              collection: parsedCollection ? parsedCollection.cards : {},
+              createdAt: parsedUser.doc.createdAt,
+            },
+            now,
+          )
+        : normalizeGachaRecharge(fallbackProfile, now);
+
+      const { profile: mutated, result } = mutate(latest, now);
+      const normalizedGacha = normalizeGachaRecharge(mutated, now);
+      const nextProfile: Profile = {
+        ...normalizedGacha,
+        role: normalizedGacha.role ?? "user",
+        coins: Math.max(0, Math.floor(normalizedGacha.coins)),
+        collection: normalizeCollectionMap(normalizedGacha.collection),
+      };
+
+      tx.set(userRef, toFirestoreUserDoc(nextProfile, now));
+      tx.set(collectionRef, toFirestoreUserCollectionDoc(nextProfile, now));
+
+      return { profile: nextProfile, result };
+    });
+
+    cacheLocalProfile(outcome.profile);
+    return outcome;
   }
 
-  if (db && auth?.currentUser?.uid === id) {
-    try {
+  const { profile: mutated, result } = mutate(normalizeGachaRecharge(fallbackProfile, now), now);
+  const saved = await saveProfile(mutated);
+  return { profile: saved, result };
+}
+
+/**
+ * Écoute en temps réel les documents Firestore `users/{uid}` et `collections/{uid}`
+ * pour synchroniser automatiquement plusieurs machines ou onglets connectés sur le même compte.
+ */
+export function subscribeToProfile(userId: string, onProfile: (profile: Profile) => void): () => void {
+  if (!db || auth?.currentUser?.uid !== userId) {
+    return () => {};
+  }
+
+  const firestore = db;
+  const userRef = doc(firestore, FIRESTORE_COLLECTIONS.users, userId);
+  const collectionRef = doc(firestore, FIRESTORE_COLLECTIONS.collections, userId);
+
+  let latestUser: FirestoreUserDoc | null = null;
+  let latestCards: Record<string, number> | null = null;
+
+  const emitIfReady = () => {
+    if (!latestUser || latestCards === null) return;
+    const synced = normalizeGachaRecharge({
+      id: latestUser.id,
+      pseudo: latestUser.pseudo,
+      role: latestUser.role,
+      coins: latestUser.coins,
+      gachaPulls: latestUser.gachaPulls,
+      gachaRechargeAt: latestUser.gachaRechargeAt,
+      collection: latestCards,
+      createdAt: latestUser.createdAt,
+    });
+    cacheLocalProfile(synced);
+    onProfile(synced);
+  };
+
+  const unsubUser = onSnapshot(
+    userRef,
+    (snap) => {
+      if (!snap.exists()) return;
+      const parsed = parseFirestoreUserDoc(snap.data());
+      if (parsed) {
+        latestUser = parsed.doc;
+        emitIfReady();
+      }
+    },
+    () => {
+      // Ignore les erreurs transitoires d'écoute temps réel.
+    },
+  );
+
+  const unsubCollection = onSnapshot(
+    collectionRef,
+    (snap) => {
+      if (!snap.exists()) {
+        latestCards = {};
+        emitIfReady();
+        return;
+      }
+      const parsed = parseFirestoreCollectionDoc(snap.data());
+      if (parsed) {
+        latestCards = parsed.cards;
+        emitIfReady();
+      }
+    },
+    () => {
+      // Ignore les erreurs transitoires d'écoute temps réel.
+    },
+  );
+
+  return () => {
+    unsubUser();
+    unsubCollection();
+  };
+}
+
+export interface AccountAuthInfo {
+  provider: "password" | "google" | "dev" | "unknown";
+  email: string | null;
+  requiresPassword: boolean;
+}
+
+export function getAccountAuthInfo(): AccountAuthInfo {
+  const user = auth?.currentUser;
+  if (user) {
+    const providerIds = user.providerData.map((p) => p.providerId);
+    if (providerIds.includes("password")) {
+      return { provider: "password", email: user.email, requiresPassword: true };
+    }
+    if (providerIds.includes("google.com")) {
+      return { provider: "google", email: user.email, requiresPassword: false };
+    }
+    return { provider: "unknown", email: user.email, requiresPassword: false };
+  }
+
+  const devSession = getDevSessionAccount();
+  if (devSession) {
+    return { provider: "dev", email: devSession.email, requiresPassword: true };
+  }
+
+  return { provider: "unknown", email: null, requiresPassword: false };
+}
+
+export interface DeleteProfileOptions {
+  password?: string;
+}
+
+/**
+ * Supprime définitivement le compte (Firebase Auth + documents Firestore + cache local)
+ * après validation de l'identité de l'utilisateur (« Conforme by design »).
+ */
+export async function deleteProfile(id: string, options: DeleteProfileOptions = {}): Promise<void> {
+  const currentUser = auth?.currentUser;
+
+  if (currentUser && currentUser.uid === id) {
+    const providerIds = currentUser.providerData.map((p) => p.providerId);
+    const usesPassword = providerIds.includes("password");
+    const usesGoogle = providerIds.includes("google.com");
+
+    if (usesPassword && currentUser.email) {
+      const rawPassword = options.password ?? "";
+      if (!rawPassword) {
+        throw new Error("Veuillez saisir votre mot de passe pour confirmer la suppression.");
+      }
+      const devPreset = findDevAccountByEmail(currentUser.email);
+      const effectivePassword =
+        devPreset && rawPassword === devPreset.password ? devPreset.firebasePassword : rawPassword;
+
+      const credential = EmailAuthProvider.credential(currentUser.email, effectivePassword);
+      await reauthenticateWithCredential(currentUser, credential);
+    } else if (usesGoogle) {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      await reauthenticateWithPopup(currentUser, provider);
+    }
+
+    if (db) {
       const batch = writeBatch(db);
       batch.delete(doc(db, FIRESTORE_COLLECTIONS.users, id));
       batch.delete(doc(db, FIRESTORE_COLLECTIONS.collections, id));
       batch.delete(doc(db, LEGACY_PROFILES_COLLECTION, id));
       await batch.commit();
+    }
+
+    try {
+      await deleteUser(currentUser);
     } catch (err) {
-      if (import.meta.env.DEV) {
-        console.warn("[profileRepo] Échec de suppression Firestore :", err);
+      if (auth) await signOut(auth).catch(() => undefined);
+      throw err;
+    }
+  } else {
+    const devSession = getDevSessionAccount();
+    if (devSession?.uid === id) {
+      const devAccount = findDevAccountByUid(id);
+      if (devAccount && options.password !== devAccount.password) {
+        throw new Error("Mot de passe incorrect.");
       }
+      clearDevSessionAccount();
     }
   }
 
-  if (auth?.currentUser?.uid === id) {
-    await signOut(auth);
-  }
+  removeLocalProfile(id);
 }
