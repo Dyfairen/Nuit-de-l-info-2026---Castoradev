@@ -22,8 +22,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Récupérer le dépôt
-        uses: actions/checkout@v4
+      - name: Récupérer le dépôt (SHA-256)
+        working-directory: ${{ github.workspace }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch --no-tags --depth=1 origin "${{ github.ref }}"
+          git checkout FETCH_HEAD
 
       - name: Configurer Node.js
         uses: actions/setup-node@v4
