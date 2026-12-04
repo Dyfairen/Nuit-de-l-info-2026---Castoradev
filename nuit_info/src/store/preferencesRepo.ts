@@ -1,5 +1,5 @@
 // Préférences du joueur, persistées dans Firestore (`preferences/{uid}`) avec un cache localStorage :
-// - `henriLevel` : fréquence d'intrusion de Henri le protogène (de « muet » à « survolte ») ;
+// - `henriLevel` : fréquence d'intrusion de Henri le protogen (de « muet » à « survolte ») ;
 // - `hiddenCards` : cartes dont le joueur s'est débarrassé. Elles disparaissent de l'album
 //   jusqu'à ce qu'il les obtienne à nouveau (gacha ou casino).
 

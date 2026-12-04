@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ALL_CASINO_UNIQUE_CARDS, CARDS } from "../../data/cards";
 import { RARITIES, RARITY_IDS, type RarityId } from "../../data/rarities";
 import { CATEGORIES, type Card } from "../../data/types";
 import { totalCardsInCollection } from "../../utils/casinoRewards";
+import { useModalFocus } from "../../utils/useModalFocus";
 import { CardSvgIllustration, CollectibleCard } from "./CardArtwork";
 
 interface DeckHudProps {
@@ -14,6 +15,9 @@ export function DeckHud({ collection, onResetOrClaimPack }: DeckHudProps) {
   const [expanded, setExpanded] = useState(false);
   const [rarityFilter, setRarityFilter] = useState<RarityId | "all">("all");
   const [inspectedCard, setInspectedCard] = useState<Card | null>(null);
+  const inspectModalRef = useRef<HTMLDivElement>(null);
+  const closeInspectModal = useCallback(() => setInspectedCard(null), []);
+  useModalFocus(Boolean(inspectedCard), inspectModalRef, closeInspectModal);
 
   const ownedCards = CARDS.filter((c) => (collection[c.id] ?? 0) > 0)
     .filter((c) => rarityFilter === "all" || c.rarete === rarityFilter)
@@ -193,7 +197,9 @@ export function DeckHud({ collection, onResetOrClaimPack }: DeckHudProps) {
           onClick={() => setInspectedCard(null)}
         >
           <div
-            className="museum-panel tw:w-full tw:max-w-md tw:border-amber-400/40 tw:p-6"
+            ref={inspectModalRef}
+            tabIndex={-1}
+            className="museum-panel tw:w-full tw:max-w-md tw:border-amber-400/40 tw:p-6 tw:focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="tw:flex tw:items-start tw:justify-between tw:gap-4">

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
 import CardVisual from "../components/CardVisual";
 import MuseumCard from "../components/MuseumCard";
-import { CARDS, getCard } from "../data/cards";
+import { CARDS, getCard, loadCatalog } from "../data/cards";
 import { RARITIES, RARITY_IDS, type RarityId } from "../data/rarities";
 import { CATEGORIES, type Card, type CategoryId } from "../data/types";
 import {
@@ -20,6 +20,7 @@ import {
 import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
 import { hideCard, loadPreferences, PREFERENCES_UPDATED_EVENT, unhideCards, type PlayerPreferences } from "../store/preferencesRepo";
 import { henriSay } from "../henri/henriBus";
+import { useModalFocus } from "../utils/useModalFocus";
 
 type OwnershipFilter = "all" | "owned" | "missing" | "duplicates";
 type SortOption = "catalog" | "rarity-desc" | "rarity-asc" | "copies-desc" | "year-desc";
@@ -52,6 +53,9 @@ export default function Collection() {
   /** Cartes jetées : masquées de l'album tant qu'elles ne sont pas ré-obtenues. */
   const [hiddenCards, setHiddenCards] = useState<ReadonlySet<string>>(() => new Set());
   const [confirmThrowAway, setConfirmThrowAway] = useState(false);
+  const cardModalRef = useRef<HTMLDivElement>(null);
+  const closeCardModal = useCallback(() => setSelectedCard(null), []);
+  useModalFocus(Boolean(selectedCard), cardModalRef, closeCardModal);
 
   useEffect(() => {
     let active = true;
@@ -77,7 +81,7 @@ export default function Collection() {
     let active = true;
 
     const load = async () => {
-      const current = await getCurrentProfile();
+      const [current] = await Promise.all([getCurrentProfile(), loadCatalog()]);
       if (active) {
         setProfile(current);
         setLoading(false);
@@ -107,15 +111,6 @@ export default function Collection() {
       setProfile(synced);
     });
   }, [profileId]);
-
-  useEffect(() => {
-    if (!selectedCard) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedCard(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedCard]);
 
   const filteredCards = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -754,8 +749,10 @@ export default function Collection() {
           onClick={() => setSelectedCard(null)}
         >
           <div
+            ref={cardModalRef}
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
-            className="museum-panel tw:my-auto tw:w-full tw:max-w-md tw:p-5"
+            className="museum-panel tw:my-auto tw:w-full tw:max-w-md tw:p-5 tw:focus:outline-none"
           >
             <div className="tw:mb-3 tw:flex tw:items-center tw:justify-between">
               <span className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-muted)]">

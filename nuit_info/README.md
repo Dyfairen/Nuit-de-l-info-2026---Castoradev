@@ -13,42 +13,41 @@ Le projet revisite le thème national **« Musée des réussites de l'Humanité 
   - **Blackjack** : mises en cartes du deck ;
   - **12 cartes uniques légendaires exclusives Casino** débloquées par paliers de mise (`CASINO_UNIQUE_TIERS`).
 - **Album & Gestion de collection (`/collection`)** : affichage paginé (48 cartes/page), filtres et tris multi-critères, fiche détaillée, défausse unitaire ou en masse des doublons contre des **coins** (100 coins offerts à l'inscription), et option pour **jeter/masquer** une carte jusqu'à sa prochaine obtention.
-- **Compagnon rétro Henri le protogène** : mascotte d'interface contextuelle réglable sur 5 niveaux d'intrusion (`muet` à `clippy`), persistés dans Firestore (`preferences/{uid}`).
+- **Compagnon rétro Henri le protogen** : mascotte d'interface contextuelle réglable sur 5 niveaux d'intrusion (`muet` à `survolte`), persistés dans Firestore (`preferences/{uid}`).
 
 ---
 
 ## Défis sélectionnés par l'équipe
 
-| Défi | Porteur / Partenaire | Thématique | Statut |
-| :--- | :--- | :--- | :--- |
-| **All in sur l'expérience utilisateur** | CGI (hub UFR Math-Info Strasbourg) | Ergonomie, UX & Accessibilité | En cours (passe finale a11y) |
-| **Conforme by design** | IUT de Bayonne et du Pays Basque | Droit du numérique & RGPD | Réalisé |
-| **Faire revenir une mascotte d'antan** | CESI Arras | IHM & Compagnon d'interface | Réalisé |
-| **GreenSkill** | IUT de Villetaneuse / USPN | Éco-conception & Skill IA | En cours |
-| **Le dRAMe de la pénurie** | DO IT Montpellier | Éco-conception & Sobriété matérielle | En cours |
+| Défi                                          | Porteur / Partenaire               | Thématique                              | Statut                       |
+| :--------------------------------------------- | :--------------------------------- | :--------------------------------------- | :--------------------------- |
+| **All in sur l'expérience utilisateur** | CGI (hub UFR Math-Info Strasbourg) | Ergonomie, UX & Accessibilité           | Réalisé                    |
+| **Conforme by design**                   | IUT de Bayonne et du Pays Basque   | Droit du numérique & RGPD               | Réalisé                    |
+| **Faire revenir une mascotte d'antan**   | CESI Arras                         | IHM & Compagnon d'interface              | Réalisé                    |
+| **GreenSkill**                           | IUT de Villetaneuse / USPN         | Éco-conception & Skill IA               | Réalisé                    |
+| **Le dRAMe de la pénurie**              | DO IT Montpellier                  | Éco-conception & Sobriété matérielle | Réalisé                    |
 
 ### Détail de l'implémentation des défis
 
 1. **All in sur l'expérience utilisateur**
+
    - Salle de casino 3D immersive (Three.js) avec 3 mini-jeux complets, effets sonores WebAudio désactivables (`src/utils/casinoAudio.ts`) et boucle économique unifiée (`coins` ↔ collection ↔ gacha ↔ casino).
-   - Navigation clavier (`Escape` pour fermer modales/tables, lien d'évitement `#main`, déplacements `ZQSD`/flèches + `E`), attributs `aria-*` et prise en charge de `prefers-reduced-motion`.
-   - *Reste à faire :* passe finale de vérification d'accessibilité clavier/lecteur d'écran sur la scène 3D et les modales.
-
+   - Navigation clavier (`Escape` pour fermer modales/tables, piège de focus et restitution du focus via `src/utils/useModalFocus.ts`, lien d'évitement `#main`, déplacements `ZQSD`/flèches + `E`), annonces `aria-live` sur la scène 3D et le booster, étiquettes accessibles sur les cartes de Blackjack et prise en charge de `prefers-reduced-motion`.
 2. **Conforme by design**
-   - Page `/mentions-legales` complète (`src/pages/MentionsLegales.tsx`) fidèle au comportement réel : transparence sur Firebase Auth, Cloud Firestore (`users`, `collections`, `preferences`) et le cache `localStorage`, absence totale de cookies publicitaires ou traceurs tiers, tables de probabilités Gacha & règles du Casino 3D.
-   - Exercice direct du droit à l'effacement (`src/components/auth/DeleteAccountPanel.tsx`) depuis `/mentions-legales` et la modale de compte (`src/components/auth/AccountModal.tsx`), consentement explicite à l'inscription (`/inscription`), et en-têtes HTTP de sécurité (`security-headers.conf`).
 
+   - Pages `/mentions-legales` (`src/pages/MentionsLegales.tsx`), `/confidentialite` (`src/pages/Confidentialite.tsx`) et `/statistiques` (`src/pages/Statistiques.tsx`) fidèles au comportement réel : transparence sur Firebase Auth, Cloud Firestore (`users`, `collections`, `preferences`, `audience`) et le cache `localStorage`, absence totale de cookies publicitaires ou traceurs tiers, mesure d'audience maison anonyme (`src/lib/audience.ts`, respect de `Global Privacy Control`), boutons de partage sans traceur (`src/components/ShareButtons.tsx`), tables de probabilités Gacha & règles du Casino 3D.
+   - Exercice direct du droit à l'effacement (`src/components/auth/DeleteAccountPanel.tsx`) depuis `/confidentialite` et la modale de compte (`src/components/auth/AccountModal.tsx`), consentement explicite à l'inscription (`/inscription`), en-têtes HTTP de sécurité (`security-headers.conf`) et dossier de conformité PDF avec preuves d'audit (`docs/conformite/dossier-conformite.pdf`, `docs/conformite/preuves/`).
 3. **Faire revenir une mascotte d'antan**
-   - Logo vectoriel *Owl Ways Thinking* (`src/components/OwlLogo.tsx`) et compagnon rétro **Henri le protogène** (`src/components/Henri.tsx`, `src/henri/henriBus.ts`, `src/henri/henriFacts.ts`, sprites `public/henri/*.webp`).
-   - Henri réagit aux pages visitées, aux tirages, aux défaites au casino et propose 5 niveaux d'intrusion (`muet`, `rare`, `normal`, `bavard`, `clippy`) sauvegardés dans Firestore (`src/store/preferencesRepo.ts`).
 
+   - Logo vectoriel *Owl Ways Thinking* (`src/components/OwlLogo.tsx`) et compagnon rétro **Henri le protogen** (`src/components/Henri.tsx`, `src/henri/henriBus.ts`, `src/henri/henriFacts.ts`, `src/henri/henriHelp.ts`, `src/henri/useStuckDetector.ts`, sprites `public/henri/*.webp`).
+   - Henri réagit aux pages visitées, aux tirages, aux défaites au casino, détecte les blocages utilisateur (« Montre-moi ») et propose 5 niveaux d'intrusion (`muet`, `rare`, `normal`, `bavard`, `survolte`) sauvegardés dans Firestore (`src/store/preferencesRepo.ts`).
 4. **GreenSkill**
-   - Optimisations appliquées : *lazy loading* des pages (`src/App.tsx`), timer de recharge Gacha actif uniquement si la réserve n'est pas pleine (`src/pages/Gacha.tsx`), icônes SVG inline, catalogue compact `cards.json`, sprites WebP légers, compression gzip et cache immuable Nginx (`nginx.conf`).
-   - *Reste à faire :* documenter le *skill* IA d'éco-conception dans le dépôt et découper/charger paresseusement `cards.json`.
 
+   - Optimisations appliquées : *lazy loading* des pages (`src/App.tsx`), fragmentation de `cards.json` en 13 modules par galerie (`src/data/shards/*.json`) chargés paresseusement hors du chunk initial (`index-*.js` réduit de ~5,73 Mo à ~83 ko / ~29 ko gzip), timer de recharge Gacha actif uniquement si la réserve n'est pas pleine (`src/pages/Gacha.tsx`), icônes SVG inline, sprites WebP légers, compression gzip et cache immuable Nginx (`nginx.conf`).
+   - Skill IA d'éco-conception documenté dans le dépôt : `.agents/skills/greenskill-ecoconception/SKILL.md`.
 5. **Le dRAMe de la pénurie**
-   - Pagination de l'album (48 cartes/page), nettoyage systématique des timers et `requestAnimationFrame` au démontage, et libération explicite des ressources WebGL/Three.js (`dispose()` des géométries/matériaux et du `renderer` dans `CasinoScene3D.tsx`).
-   - *Reste à faire :* charger paresseusement `cards.json` pour réduire l'empreinte mémoire initiale (chunk principal `index-*.js` ~5,70 Mo).
+
+   - Pagination de l'album (48 cartes/page), chargement paresseux des 13 fragments du catalogue (`src/data/catalogMeta.ts` + `src/data/cards.ts`, aucune allocation des 15 000 cartes sur l'accueil), nettoyage systématique des timers et `requestAnimationFrame` au démontage, libération explicite des ressources WebGL/Three.js (`dispose()` des géométries/matériaux et du `renderer` dans `CasinoScene3D.tsx`), et section dédiée de sensibilisation à la sobriété mémoire sur la page d'accueil (`src/pages/Home.tsx`).
 
 ---
 
@@ -83,10 +82,26 @@ cp .env.example .env
 ```
 
 Variables principales dans `.env` :
+
 - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`
 - `VITE_FIREBASE_APPCHECK_SITE_KEY` *(optionnel, clé reCAPTCHA v3)*
 - `VITE_API_URL` *(optionnel, origine HTTPS d'une API backend)*
 - `VITE_FIREBASE_AUTH_EMULATOR_URL` & `VITE_FIREBASE_FIRESTORE_EMULATOR_HOST` *(optionnels, émulateurs locaux)*
+- `VITE_SITE_URL` *(optionnel, URL publique de production pour le partage, les mentions légales et le dossier PDF)*
+
+### Comptes de démonstration & Avertissement sécurité
+
+Deux comptes de test sont préconfigurés en mode développement (`src/auth/devAccounts.ts`, désactivés en build de production) et synchronisables sur les émulateurs Firebase via `npm run seed:firebase` (`scripts/seed-firebase.mjs`) :
+
+| Identifiant (`username:password`) | E-mail Firebase associé                                              | Rôle     | Coins initiaux | Collection initiale |
+| :---------------------------------- | :-------------------------------------------------------------------- | :-------- | :------------- | :------------------ |
+| **`admin:admin`**           | `admin@castordevs.local` *(mdp Firebase : `admin-castor-2026`)* | `admin` | `100`        | Vide (`{}`)       |
+| **`test:test`**             | `test@castordevs.local` *(mdp Firebase : `test-castor-2026`)*   | `user`  | `100`        | Vide (`{}`)       |
+
+> **⚠️ Avertissement sécurité (cadre de l'exercice) :**
+>
+> - Les comptes de démonstration ci-dessus (`admin:admin` et `test:test`) **ne sont pas sécurisés** : ils utilisent des identifiants triviaux à des fins exclusives de test et d'évaluation.
+> - Le fichier `.env` a été **volontairement poussé sur GitHub uniquement dans le cadre de cet exercice** (configuration locale / projet de démonstration `demo-nuit-info`). **Nous en avons pleinement conscience** : en conditions réelles de production, le fichier `.env` ne doit jamais être versionné et des identifiants/secrets sécurisés doivent être utilisés.
 
 ### 3. Commandes disponibles
 
@@ -108,6 +123,15 @@ npm run import:cards
 
 # Peupler les émulateurs Firebase Auth & Firestore (users, collections, 15 000 cards)
 npm run seed:firebase
+
+# Tester les règles Firestore d'audience anonyme sur l'émulateur
+npm run test:audience-rules
+
+# Lancer l'audit automatisé « zéro traceur » (Playwright)
+npm run conformite:audit
+
+# Générer le dossier PDF de conformité (docs/conformite/dossier-conformite.pdf)
+npm run conformite:pdf
 ```
 
 ### 4. Lancement avec Docker
@@ -135,16 +159,25 @@ docker compose down
 ├── nginx.conf                  # Configuration SPA, gzip et cache statique
 ├── security-headers.conf       # En-têtes CSP, HSTS, X-Frame-Options, Permissions-Policy
 ├── firebase.json               # Configuration Firestore (rules & indexes)
-├── firestore.rules             # Règles de sécurité (users, cards, collections, preferences)
+├── firestore.rules             # Règles de sécurité (users, cards, collections, preferences, audience)
 ├── firestore.indexes.json
+├── .env                        # Configuration locale versionnée uniquement pour l'exercice
 ├── .env.example                # Modèle des variables d'environnement Firebase
 ├── TODO.md                     # Feuille de route détaillée
+├── .agents/
+│   └── skills/
+│       └── greenskill-ecoconception/SKILL.md # Skill IA d'éco-conception & sobriété matérielle
+├── docs/
+│   └── conformite/             # Dossier de conformité RGPD (PDF) et preuves d'audit
 ├── scripts/
 │   ├── import-wikimaster.mjs   # Import XLSX -> src/data/cards.json (15 000 cartes)
-│   └── seed-firebase.mjs       # Peuplement des émulateurs Firebase
+│   ├── seed-firebase.mjs       # Peuplement des émulateurs Firebase (users, collections, cards)
+│   ├── test-audience-rules.mjs # Tests des règles Firestore d'audience anonyme
+│   ├── audit-traceurs.py       # Audit Playwright « zéro traceur »
+│   └── generate-conformite-pdf.py # Génération du dossier de conformité PDF
 ├── public/
 │   ├── favicon.svg
-│   └── henri/                  # Sprites WebP de la mascotte Henri
+│   └── henri/                  # Sprites WebP de la mascotte Henri le protogen
 └── src/
     ├── App.tsx                 # Routage lazy, layout (Header / main / Footer / Henri)
     ├── main.tsx                # Point d'entrée React + HelmetProvider
@@ -154,23 +187,33 @@ docker compose down
     ├── components/
     │   ├── Header.tsx          # Barre de navigation, solde de coins, accès compte
     │   ├── Footer.tsx
-    │   ├── Henri.tsx           # Compagnon d'interface rétro contextuel
+    │   ├── BoosterOpening.tsx  # Animation d'ouverture de booster Gacha
+    │   ├── Henri.tsx           # Compagnon d'interface rétro contextuel (Henri le protogen)
     │   ├── OwlLogo.tsx         # Logo vectoriel inline
     │   ├── MuseumCard.tsx      # Fiche détaillée d'une carte (modale)
     │   ├── CardPreview.tsx
     │   ├── CardVisual.tsx
+    │   ├── ShareButtons.tsx    # Boutons de partage sans traceur
     │   ├── auth/               # AccountModal, DeleteAccountPanel, GoogleButton, FormAlert…
-    │   └── casino/             # CasinoScene3D, SlotMachineGame, BlackjackGame, AmericanRouletteGame, CoinBetSelector, CardBetSelector, DeckHud
+    │   ├── casino/             # CasinoScene3D, SlotMachineGame, BlackjackGame, AmericanRouletteGame, CoinBetSelector, CardBetSelector, DeckHud
+    │   └── legal/              # LegalBits (composants des pages légales)
     ├── data/
-    │   ├── cards.json          # Catalogue compact des 15 000 cartes
-    │   ├── cards.ts            # Indexation, cartes exclusives casino et starter deck
+    │   ├── cards.json          # Catalogue compact des 15 000 cartes (source complète)
+    │   ├── featuredCards.json  # 18 cartes mises en avant & totaux (accueil/casino)
+    │   ├── shards/             # 13 fragments JSON par galerie chargés paresseusement
+    │   ├── catalogMeta.ts      # Métadonnées légères, starter deck et exclusivités casino
+    │   ├── cards.ts            # Chargeur paresseux des fragments et indexation
     │   ├── rarities.ts         # Raretés, taux gacha et valeurs de défausse en coins
+    │   ├── siteInfo.ts         # Informations légales centralisées (LCEN, RGPD, audience)
     │   └── types.ts            # Types TypeScript et 13 galeries
     ├── henri/
     │   ├── henriBus.ts         # Bus d'événements et réactions aux cartes
-    │   └── henriFacts.ts       # Répliques contextuelles et anecdotes
+    │   ├── henriFacts.ts       # Répliques contextuelles et anecdotes
+    │   ├── henriHelp.ts        # Messages d'aide contextuels par route
+    │   └── useStuckDetector.ts # Détection de blocage utilisateur
     ├── lib/
     │   ├── firebase.ts         # Initialisation Firebase Auth / Firestore / App Check
+    │   ├── audience.ts         # Mesure d'audience maison anonyme sans cookie
     │   ├── cardCodec.ts        # Encodage/décodage Base64 des cartes pour Firestore
     │   └── gacha.ts            # Logique de tirage et suivi par rareté
     ├── pages/
@@ -181,6 +224,8 @@ docker compose down
     │   ├── Casino.tsx          # /casino (protégée)
     │   ├── Collection.tsx      # /collection (protégée)
     │   ├── MentionsLegales.tsx # /mentions-legales
+    │   ├── Confidentialite.tsx # /confidentialite
+    │   ├── Statistiques.tsx    # /statistiques
     │   ├── Exemple.tsx         # /exemple
     │   └── NotFound.tsx        # 404
     ├── store/
@@ -190,7 +235,8 @@ docker compose down
     │   └── cardsRepo.ts        # Synchronisation référentiel cards/{cardId}
     └── utils/
         ├── casinoAudio.ts      # Synthèse sonore WebAudio
-        └── casinoRewards.ts    # Calcul de probabilités et récompenses du casino
+        ├── casinoRewards.ts    # Calcul de probabilités et récompenses du casino
+        └── useModalFocus.ts    # Piège de focus, Échap et restitution de focus des modales
 ```
 
 ---
@@ -198,4 +244,4 @@ docker compose down
 ## Équipe
 
 - **Équipe :** Les castordevs
-- **Événement :** [Nuit de l'Info 2026](https://www.nuitdelinfo.com/)
+- **Événement :** [Nuit de l&#39;Info 2026](https://www.nuitdelinfo.com/)

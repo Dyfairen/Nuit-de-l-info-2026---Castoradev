@@ -1,4 +1,4 @@
-// Henri le protogène : bus d'événements pour faire parler la mascotte depuis n'importe quelle page.
+// Henri le protogen : bus d'événements pour faire parler la mascotte depuis n'importe quelle page.
 // Les pages appellent `henriSay(...)` ou `henriReactToCards(...)` ; le composant <Henri /> écoute
 // et décide, selon le niveau d'intrusion choisi par le joueur, s'il affiche le message.
 

@@ -6,7 +6,7 @@ import BoosterOpening from "../components/BoosterOpening";
 import MuseumCard from "../components/MuseumCard";
 import { henriReactToCards } from "../henri/henriBus";
 import { unhideCards } from "../store/preferencesRepo";
-import { CARDS } from "../data/cards";
+import { CARDS, loadCatalog } from "../data/cards";
 import {
   executeFreeGachaPull,
   formatCooldown,
@@ -52,7 +52,7 @@ export default function Gacha() {
     let active = true;
 
     const loadProfile = async () => {
-      const current = await getCurrentProfile();
+      const [current] = await Promise.all([getCurrentProfile(), loadCatalog()]);
       if (active) {
         setProfile(current);
         setNow(Date.now());

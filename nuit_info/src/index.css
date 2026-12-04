@@ -476,7 +476,7 @@
   }
 }
 
-/* Henri le protogène (l'assistant du musée)
+/* Henri le protogen (l'assistant du musée)
    Animations fluides : uniquement transform/opacity (composées par le GPU), courbes douces. */
 :root {
   --henri-ease-out: cubic-bezier(0.22, 1, 0.36, 1);

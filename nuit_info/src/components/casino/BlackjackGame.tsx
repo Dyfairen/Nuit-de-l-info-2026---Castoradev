@@ -21,6 +21,7 @@ interface PlayingCard {
 }
 
 const SUITS: Suit[] = ["♠", "♥", "♦", "♣"];
+const SUIT_LABELS: Record<Suit, string> = { "♠": "Pique", "♥": "Cœur", "♦": "Carreau", "♣": "Trèfle" };
 const RANKS: Rank[] = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 
 function buildShuffledShoe(): PlayingCard[] {
@@ -62,22 +63,28 @@ function handValue(hand: PlayingCard[]): number {
 function PlayingCardView({ card, hidden = false }: { card: PlayingCard; hidden?: boolean }) {
   if (hidden) {
     return (
-      <div className="tw:flex tw:h-24 tw:w-16 tw:items-center tw:justify-center tw:rounded-lg tw:border-2 tw:border-amber-400/60 tw:bg-gradient-to-br tw:from-indigo-950 tw:to-slate-900 tw:shadow-md">
-        <span className="tw:text-xl tw:text-amber-300">✦</span>
+      <div
+        aria-label="Carte cachée du croupier"
+        className="tw:flex tw:h-24 tw:w-16 tw:items-center tw:justify-center tw:rounded-lg tw:border-2 tw:border-amber-400/60 tw:bg-gradient-to-br tw:from-indigo-950 tw:to-slate-900 tw:shadow-md"
+      >
+        <span aria-hidden="true" className="tw:text-xl tw:text-amber-300">✦</span>
       </div>
     );
   }
   const isRed = card.suit === "♥" || card.suit === "♦";
   return (
-    <div className="tw:flex tw:h-24 tw:w-16 tw:flex-col tw:justify-between tw:rounded-lg tw:border tw:border-slate-300 tw:bg-white tw:p-1.5 tw:shadow-md">
-      <span className={`tw:text-xs tw:font-black ${isRed ? "tw:text-red-600" : "tw:text-slate-900"}`}>
+    <div
+      aria-label={`${card.rank} de ${SUIT_LABELS[card.suit]}`}
+      className="tw:flex tw:h-24 tw:w-16 tw:flex-col tw:justify-between tw:rounded-lg tw:border tw:border-slate-300 tw:bg-white tw:p-1.5 tw:shadow-md"
+    >
+      <span aria-hidden="true" className={`tw:text-xs tw:font-black ${isRed ? "tw:text-red-600" : "tw:text-slate-900"}`}>
         {card.rank}
         {card.suit}
       </span>
-      <span className={`tw:self-center tw:text-2xl ${isRed ? "tw:text-red-600" : "tw:text-slate-900"}`}>
+      <span aria-hidden="true" className={`tw:self-center tw:text-2xl ${isRed ? "tw:text-red-600" : "tw:text-slate-900"}`}>
         {card.suit}
       </span>
-      <span className={`tw:self-end tw:text-xs tw:font-black ${isRed ? "tw:text-red-600" : "tw:text-slate-900"}`}>
+      <span aria-hidden="true" className={`tw:self-end tw:text-xs tw:font-black ${isRed ? "tw:text-red-600" : "tw:text-slate-900"}`}>
         {card.rank}
       </span>
     </div>

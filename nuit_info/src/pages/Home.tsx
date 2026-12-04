@@ -3,9 +3,14 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
 import CardPreview from "../components/CardPreview";
-import { CARDS, getCard } from "../data/cards";
+import {
+  RARITY_TOTAL_COUNTS,
+  SHOWCASE_CARDS,
+  TIMELINE_CARDS,
+  TOTAL_CARDS_COUNT,
+} from "../data/catalogMeta";
 import { RARITIES, RARITY_IDS } from "../data/rarities";
-import { CATEGORIES, type Card } from "../data/types";
+import { CATEGORIES } from "../data/types";
 import {
   collectionStats,
   formatCoins,
@@ -17,14 +22,8 @@ import {
 import { getCurrentProfile } from "../store/profileRepo";
 
 const CATEGORY_COUNT = Object.keys(CATEGORIES).length;
-
-/** Cartes mises en vitrine dans le hero. */
-const SHOWCASE_IDS = ["N1-ESP-0038", "N2-SAN-0014", "N1-ECO-0013"];
-const SHOWCASE = SHOWCASE_IDS.map(getCard).filter((c): c is Card => c !== undefined);
-
-/** Quelques jalons pour la frise chronologique. */
-const TIMELINE_IDS = ["N1-ECO-0001", "N1-SCI-0032", "N1-ECO-0013", "N2-ESP-0005", "N3-ECO-0002", "N4-ESP-0004"];
-const TIMELINE = TIMELINE_IDS.map(getCard).filter((c): c is Card => c !== undefined);
+const SHOWCASE = SHOWCASE_CARDS;
+const TIMELINE = TIMELINE_CARDS;
 
 const FEATURES = [
   {
@@ -44,7 +43,7 @@ const FEATURES = [
   {
     icon: "🏛️",
     titre: "Votre collection",
-    texte: `Complétez l'album du musée : ${CARDS.length.toLocaleString("fr-FR")} cartes à découvrir, de 2006 à 2046, réparties en ${CATEGORY_COUNT} galeries.`,
+    texte: `Complétez l'album du musée : ${TOTAL_CARDS_COUNT.toLocaleString("fr-FR")} cartes à découvrir, de 2006 à 2046, réparties en ${CATEGORY_COUNT} galeries.`,
     to: "/collection",
     cta: "Voir ma collection",
   },
@@ -93,7 +92,7 @@ function HeroActions({ profile }: { profile: Profile | null }) {
     );
   }
 
-  const stats = collectionStats(profile, CARDS.length);
+  const stats = collectionStats(profile, TOTAL_CARDS_COUNT);
   return (
     <div className="tw:mt-8">
       <p className="tw:text-sm tw:text-[var(--color-museum-muted)]">
@@ -258,12 +257,64 @@ export default function Home() {
                       {(RARITIES[id].tauxGacha * 100).toLocaleString("fr-FR")} %
                     </td>
                     <td className="tw:py-3 tw:pr-4 tw:tabular-nums tw:text-white">{RARITIES[id].valeurCoinsDefausse} coins</td>
-                    <td className="tw:py-3 tw:tabular-nums tw:text-white">{CARDS.filter((c) => c.rarete === id).length}</td>
+                    <td className="tw:py-3 tw:tabular-nums tw:text-white">{RARITY_TOTAL_COUNTS[id]}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      {/* ——— Sobriété numérique & mémoire ——— */}
+      <section aria-labelledby="sobriete" className="page-container">
+        <div className="museum-panel tw:p-6 tw:sm:p-8">
+          <SectionTitle
+            id="sobriete"
+            eyebrow="GreenSkill & Le dRAMe de la pénurie"
+            titre="Pensé pour économiser la mémoire vive et le réseau"
+          >
+            À l&apos;heure de la pénurie de mémoire (DRAM) et de l&apos;obsolescence matérielle, chaque mégaoctet compte :
+            le musée applique une sobriété technique mesurable pour rester fluide même sur des machines modestes.
+          </SectionTitle>
+          <ul className="tw:mt-6 tw:grid tw:list-none tw:gap-4 tw:p-0 tw:sm:grid-cols-2 lg:tw:grid-cols-4">
+            <li className="tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/60 tw:p-4">
+              <p className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-emerald)]">
+                Catalogue fragmenté
+              </p>
+              <p className="tw:mt-1.5 tw:text-xs tw:leading-relaxed tw:text-[var(--color-museum-muted)]">
+                Les {TOTAL_CARDS_COUNT.toLocaleString("fr-FR")} cartes (4,76 Mo) sont découpées en 13 galeries chargées
+                paresseusement : l&apos;accueil n&apos;en télécharge ni n&apos;en stocke aucune en RAM.
+              </p>
+            </li>
+            <li className="tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/60 tw:p-4">
+              <p className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-emerald)]">
+                DOM &amp; WebGL nettoyés
+              </p>
+              <p className="tw:mt-1.5 tw:text-xs tw:leading-relaxed tw:text-[var(--color-museum-muted)]">
+                Pagination stricte (48 cartes/page) et libération explicite des géométries, textures et du moteur Three.js
+                dès que vous quittez le Casino 3D.
+              </p>
+            </li>
+            <li className="tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/60 tw:p-4">
+              <p className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-emerald)]">
+                Zéro fichier audio
+              </p>
+              <p className="tw:mt-1.5 tw:text-xs tw:leading-relaxed tw:text-[var(--color-museum-muted)]">
+                Tous les sons (rouleaux, cartes, fanfares) sont synthétisés à la volée via la Web Audio API et les images
+                d&apos;Henri pèsent quelques kilo-octets en WebP.
+              </p>
+            </li>
+            <li className="tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/60 tw:p-4">
+              <p className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-emerald)]">
+                Minuteurs en veille
+              </p>
+              <p className="tw:mt-1.5 tw:text-xs tw:leading-relaxed tw:text-[var(--color-museum-muted)]">
+                Aucune boucle inutile en arrière-plan : les compteurs s&apos;arrêtent quand la réserve est pleine ou
+                lorsque l&apos;onglet est masqué.
+              </p>
+            </li>
+          </ul>
         </div>
       </section>
 

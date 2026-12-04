@@ -3,12 +3,21 @@
 //
 // Usage : npm run import:cards
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { inflateRawSync } from "node:zlib";
 
 const XLSX_PATH = resolve("Wikimaster — 10 000 innovations.xlsx");
 const OUTPUT_PATH = resolve("src/data/cards.json");
+const SHARDS_DIR = resolve("src/data/shards");
+const FEATURED_PATH = resolve("src/data/featuredCards.json");
+const FEATURED_IDS = new Set([
+  "N1-ESP-0038", "N2-SAN-0014", "N1-ECO-0013",
+  "N1-ECO-0001", "N1-SCI-0032", "N2-ESP-0005", "N3-ECO-0002", "N4-ESP-0004",
+  "N1-NUM-0004", "N1-NUM-0027", "N2-EUR-0037", "N2-NUM-0036",
+  "N2-NUM-0001", "N2-NUM-0011", "N2-SCI-0023",
+  "N1-SCI-0045", "N2-ESP-0026", "N2-SCI-0019",
+]);
 
 const CATEGORIES = [
   "ecologie",
@@ -231,4 +240,30 @@ const output = {
 };
 
 writeFileSync(OUTPUT_PATH, JSON.stringify(output), "utf8");
-console.log(`Importé ${compactRows.length} cartes depuis ${XLSX_PATH} -> ${OUTPUT_PATH}`);
+
+mkdirSync(SHARDS_DIR, { recursive: true });
+const byCategory = CATEGORIES.map(() => []);
+const rarityCounts = Object.fromEntries(RARITIES.map((r) => [r, 0]));
+const featuredRows = [];
+for (const row of compactRows) {
+  byCategory[row[4]].push(row);
+  rarityCounts[RARITIES[row[5]]] += 1;
+  if (FEATURED_IDS.has(row[0])) featuredRows.push(row);
+}
+CATEGORIES.forEach((cat, idx) => {
+  writeFileSync(resolve(SHARDS_DIR, `${cat}.json`), JSON.stringify({ rows: byCategory[idx] }), "utf8");
+});
+writeFileSync(
+  FEATURED_PATH,
+  JSON.stringify({
+    categories: CATEGORIES,
+    rarities: RARITIES,
+    availabilities: AVAILABILITIES,
+    statuses: STATUSES,
+    totalCards: compactRows.length,
+    rarityCounts,
+    rows: featuredRows,
+  }),
+  "utf8",
+);
+console.log(`Importé ${compactRows.length} cartes depuis ${XLSX_PATH} -> ${OUTPUT_PATH} (+ 13 fragments dans ${SHARDS_DIR})`);

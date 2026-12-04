@@ -1,6 +1,6 @@
 // Logique pure du tirage gacha du Musée (probabilités, pack de 5 cartes, formatage du rechargement).
 
-import { CARDS, getCard } from "../data/cards";
+import { CARDS, getCard, RARITY_TOTAL_COUNTS } from "../data/cards";
 import { RARITIES, RARITY_IDS, type RarityId } from "../data/rarities";
 import type { Card } from "../data/types";
 import {
@@ -96,20 +96,6 @@ export function formatCooldown(remainingMs: number): string {
   }
   return [minutes, seconds].map((n) => String(n).padStart(2, "0")).join(":");
 }
-
-const RARITY_TOTAL_COUNTS: Readonly<Record<RarityId, number>> = (() => {
-  const counts: Record<RarityId, number> = {
-    commune: 0,
-    rare: 0,
-    epique: 0,
-    legendaire: 0,
-    futur: 0,
-  };
-  for (const card of CARDS) {
-    counts[card.rarete] += 1;
-  }
-  return counts;
-})();
 
 /** Retourne le nombre de cartes découvertes et totales par rareté. */
 export function getRarityDiscoveryProgress(profile: Profile) {

@@ -5,7 +5,7 @@
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { Fill, LegalSection, LegalSummary } from "../components/legal/LegalBits";
-import { CARDS, CASINO_EXCLUSIVE_CARDS } from "../data/cards";
+import { CASINO_EXCLUSIVE_CARDS, TOTAL_CARDS_COUNT } from "../data/catalogMeta";
 import { RARITIES, RARITY_IDS } from "../data/rarities";
 import { DATA_PROCESSOR, PUBLISHER, SITE, siteUrl, WEB_HOST } from "../data/siteInfo";
 import { GACHA_CARDS_PER_PULL, GACHA_MAX_PULLS, STARTING_COINS } from "../store/profile";
@@ -229,7 +229,7 @@ export default function MentionsLegales() {
                   Les textes de présentation et l&apos;interface du site sont réalisés par
                   l&apos;équipe <strong className="tw:font-semibold tw:text-white">Les castordevs</strong>{" "}
                   pour la Nuit de l&apos;Info 2026. Le catalogue rassemble{" "}
-                  {CARDS.length.toLocaleString("fr-FR")} cartes (2006–2046) réparties en 13 galeries ;
+                  {TOTAL_CARDS_COUNT.toLocaleString("fr-FR")} cartes (2006–2046) réparties en 13 galeries ;
                   les cartes datées après décembre 2026 ou marquées comme prospectives correspondent à
                   des scénarios fictifs explicitement signalés comme tels.
                 </p>
@@ -261,10 +261,12 @@ export default function MentionsLegales() {
                 </p>
                 <p>
                   Dans une logique de sobriété logicielle et matérielle (défis <em>GreenSkill</em>{" "}
-                  et <em>Le dRAMe de la pénurie</em>), l&apos;application privilégie le chargement
-                  paresseux des pages (<em>lazy loading</em>), la pagination de la collection (48
-                  cartes par page), les compteurs temps réel conditionnels, les icônes vectorielles
-                  inline et l&apos;absence de scripts tiers publicitaires.
+                  et <em>Le dRAMe de la pénurie</em>), l&apos;application applique le chargement
+                  paresseux des pages (<em>lazy loading</em>), la fragmentation du catalogue en 13
+                  galeries chargées à la demande, la pagination de la collection (48 cartes par page),
+                  la libération explicite des ressources Three.js à la sortie du Casino 3D, les
+                  compteurs temps réel conditionnels, la synthèse sonore WebAudio (zéro fichier MP3),
+                  les icônes vectorielles inline et l&apos;absence totale de scripts tiers publicitaires.
                 </p>
               </div>
             </section>

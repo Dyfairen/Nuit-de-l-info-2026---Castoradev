@@ -11,8 +11,10 @@
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
-const { CARDS, STARTER_DECK_COLLECTION } = await jiti.import("../src/data/cards.ts");
+const { loadCatalog } = await jiti.import("../src/data/cards.ts");
+const CARDS = await loadCatalog();
 const { encodeCardPropertiesBase64 } = await jiti.import("../src/lib/cardCodec.ts");
+const { STARTING_COINS } = await jiti.import("../src/store/profile.ts");
 
 const dryRun = process.argv.includes("--dry-run");
 const projectId = process.env.VITE_FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || "demo-nuit-info";
@@ -41,8 +43,8 @@ const SEED_ACCOUNTS = [
     firebasePassword: "admin-castor-2026",
     pseudo: "Admin",
     role: "admin",
-    coins: 9999,
-    collection: { ...STARTER_DECK_COLLECTION },
+    coins: STARTING_COINS,
+    collection: {},
   },
   {
     uid: "dev-test",
@@ -52,8 +54,8 @@ const SEED_ACCOUNTS = [
     firebasePassword: "test-castor-2026",
     pseudo: "Testeur",
     role: "user",
-    coins: 100,
-    collection: { ...STARTER_DECK_COLLECTION },
+    coins: STARTING_COINS,
+    collection: {},
   },
 ];
 

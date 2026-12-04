@@ -2,7 +2,6 @@
 // Firebase Auth exigeant un e-mail et >= 6 caractères, les identifiants courts
 // `admin`/`admin` et `test`/`test` sont mappés ici uniquement en mode DEV.
 
-import { STARTER_DECK_COLLECTION } from "../data/cards";
 import { GACHA_MAX_PULLS, STARTING_COINS, type Profile, type UserRole } from "../store/profile";
 
 export interface DevAccount {
@@ -31,8 +30,8 @@ export const DEV_ACCOUNTS: readonly DevAccount[] = import.meta.env.DEV
         firebasePassword: "admin-castor-2026",
         pseudo: "Admin",
         role: "admin",
-        initialCoins: 9999,
-        initialCollection: { ...STARTER_DECK_COLLECTION },
+        initialCoins: STARTING_COINS,
+        initialCollection: {},
       },
       {
         key: "test",
@@ -44,7 +43,7 @@ export const DEV_ACCOUNTS: readonly DevAccount[] = import.meta.env.DEV
         pseudo: "Testeur",
         role: "user",
         initialCoins: STARTING_COINS,
-        initialCollection: { ...STARTER_DECK_COLLECTION },
+        initialCollection: {},
       },
     ]
   : [];

@@ -1,4 +1,4 @@
-// Henri le protogène : l'assistant du musée. Il apparaît dans un coin de l'écran, donne des
+// Henri le protogen : l'assistant du musée. Il apparaît dans un coin de l'écran, donne des
 // informations parfaitement inutiles (et parfois de vraies explications intéressantes),
 // et vient vraiment aider quand il détecte qu'on est bloqué sur une page.
 // Sa fréquence d'intrusion se règle (muet → survolté) et le choix est enregistré en base
@@ -266,7 +266,7 @@ export default function Henri() {
         if (level === "muet") return;
         greetedRef.current = true;
         show(
-          { kind: "page", mood: "hello", text: "Hewo ! Je suis Henri le protogène, ton assistant. Je suis là pour t'aider (enfin, surtout pour être là)." },
+          { kind: "page", mood: "hello", text: "Hewo ! Je suis Henri le protogen, ton assistant. Je suis là pour t'aider (enfin, surtout pour être là)." },
           LEVELS[level].autoCloseMs,
         );
         return;
@@ -443,7 +443,7 @@ export default function Henri() {
         data-henri
         onClick={openSettings}
         className="henri-peek tw:fixed tw:bottom-0 tw:right-4 tw:z-40 tw:h-14 tw:w-20 tw:cursor-pointer tw:overflow-hidden tw:border-0 tw:bg-transparent tw:p-0"
-        aria-label="Henri le protogène est au repos : ouvrir ses réglages"
+        aria-label="Henri le protogen est au repos : ouvrir ses réglages"
         title="Henri (réglages)"
       >
         <img src={MOOD_IMAGES.peek} alt="" className="tw:h-20 tw:w-20 tw:object-cover tw:object-top" />
@@ -459,7 +459,7 @@ export default function Henri() {
     <aside
       key={corner}
       data-henri
-      aria-label="Henri le protogène, assistant du musée"
+      aria-label="Henri le protogen, assistant du musée"
       className={`henri-enter tw:pointer-events-none tw:fixed tw:z-40 tw:flex tw:max-w-[calc(100vw-1.5rem)] tw:gap-2 ${CORNER_CLASSES[corner]}`}
     >
       {panel !== null && (
@@ -472,7 +472,7 @@ export default function Henri() {
         >
           <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
             <p className="tw:m-0 tw:text-[11px] tw:font-extrabold tw:uppercase tw:tracking-wider tw:text-orange-600">
-              {panel === "settings" ? "Réglages de Henri" : message?.kind === "help" ? "Henri le protogène t'aide" : "Henri le protogène"}
+              {panel === "settings" ? "Réglages de Henri" : message?.kind === "help" ? "Henri le protogen t'aide" : "Henri le protogen"}
             </p>
             {panel === "message" && (
               <button
@@ -583,7 +583,7 @@ export default function Henri() {
           config.survolte ? "henri-survolte" : ""
         }`}
         aria-label={panel === null ? "Demander un fait à Henri" : "Fermer la bulle de Henri"}
-        title="Henri le protogène"
+        title="Henri le protogen"
       >
         <span className="henri-float tw:relative tw:block tw:h-full tw:w-full">
           {AVATAR_MOODS.map((m) => (

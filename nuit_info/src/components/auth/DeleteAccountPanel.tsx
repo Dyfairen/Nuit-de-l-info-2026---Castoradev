@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { authErrorMessage } from "../../auth/authErrors";
-import { CARDS } from "../../data/cards";
+import { TOTAL_CARDS_COUNT } from "../../data/catalogMeta";
 import { collectionStats, formatCoins, type Profile } from "../../store/profile";
 import { deleteProfile, getAccountAuthInfo } from "../../store/profileRepo";
 import FormAlert from "./FormAlert";
@@ -26,7 +26,7 @@ export default function DeleteAccountPanel({
   idPrefix = "delete-account",
 }: DeleteAccountPanelProps) {
   const authInfo = getAccountAuthInfo();
-  const stats = collectionStats(profile, CARDS.length);
+  const stats = collectionStats(profile, TOTAL_CARDS_COUNT);
 
   const [pseudoConfirm, setPseudoConfirm] = useState("");
   const [password, setPassword] = useState("");

@@ -389,6 +389,8 @@ export default function CasinoScene3D({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
+    renderer.domElement.setAttribute("aria-hidden", "true");
+    renderer.domElement.tabIndex = -1;
     container.appendChild(renderer.domElement);
 
     // ——— Éclairage luxueux & tamisé ———
@@ -969,7 +971,12 @@ export default function CasinoScene3D({
   }, []);
 
   return (
-    <div ref={containerRef} className="tw:relative tw:h-full tw:w-full tw:select-none tw:overflow-hidden">
+    <div
+      ref={containerRef}
+      role="region"
+      aria-label="Salle de Casino 3D interactive. Utilisez les boutons de navigation du bandeau supérieur pour accéder directement à la Machine à sous, au Blackjack ou à la Roulette, ou déplacez-vous avec ZQSD et les flèches."
+      className="tw:relative tw:h-full tw:w-full tw:select-none tw:overflow-hidden"
+    >
       {hoveredLabel && !focusedGame && (
         <div
           className="tw:pointer-events-none tw:absolute tw:left-1/2 tw:top-16 tw:z-20 -tw:translate-x-1/2 tw:rounded-full tw:border tw:border-amber-400/60 tw:bg-black/80 tw:px-4 tw:py-1.5 tw:text-xs tw:font-bold tw:text-amber-200 tw:shadow-lg tw:backdrop-blur-md"

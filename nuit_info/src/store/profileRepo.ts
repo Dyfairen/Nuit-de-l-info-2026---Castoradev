@@ -23,7 +23,7 @@ import {
   getDevSessionAccount,
 } from "../auth/devAccounts";
 import { auth, db, FIRESTORE_COLLECTIONS } from "../lib/firebase";
-import { getCard } from "../data/cards";
+import { getCard, isCatalogLoaded, isValidCardIdFormat } from "../data/cards";
 import {
   clampCoins,
   createProfile,
@@ -190,8 +190,10 @@ function parseFirestoreCollectionDoc(value: unknown): ParsedCollectionDocResult 
 
 export function normalizeCollectionMap(collection: Record<string, number>): Record<string, number> {
   const normalized: Record<string, number> = {};
+  const catalogReady = isCatalogLoaded();
   for (const [cardId, count] of Object.entries(collection)) {
-    if (typeof count === "number" && Number.isInteger(count) && count > 0 && getCard(cardId)) {
+    const valid = catalogReady ? Boolean(getCard(cardId)) : isValidCardIdFormat(cardId);
+    if (typeof count === "number" && Number.isInteger(count) && count > 0 && valid) {
       normalized[cardId] = count;
     }
   }

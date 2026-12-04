@@ -7,13 +7,14 @@ import { BlackjackGame } from "../components/casino/BlackjackGame";
 import CasinoScene3D from "../components/casino/CasinoScene3D";
 import { DeckHud } from "../components/casino/DeckHud";
 import { SlotMachineGame } from "../components/casino/SlotMachineGame";
-import { STARTER_DECK_COLLECTION } from "../data/cards";
+import { loadCatalog, STARTER_DECK_COLLECTION } from "../data/cards";
 import type { Card, CasinoGameId } from "../data/types";
 import { clampCoins, formatBadgeCoins, formatCoins, STARTING_COINS, type Profile } from "../store/profile";
 import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
 import { casinoAudio } from "../utils/casinoAudio";
 import { unhideCards } from "../store/preferencesRepo";
 import { totalCardsInCollection } from "../utils/casinoRewards";
+import { useModalFocus } from "../utils/useModalFocus";
 
 const GAME_LABELS: Record<CasinoGameId, string> = {
   slot: "Machine à sous",
@@ -48,6 +49,13 @@ export default function Casino() {
   const [showSaveModal, setShowSaveModal] = useState(false);
 
   const profileRef = useRef<Profile | null>(null);
+  const gamePanelRef = useRef<HTMLDivElement>(null);
+  const saveModalRef = useRef<HTMLDivElement>(null);
+  const closeFocusedGame = useCallback(() => setFocusedGame(null), []);
+  const closeSaveModal = useCallback(() => setShowSaveModal(false), []);
+
+  useModalFocus(Boolean(focusedGame), gamePanelRef, closeFocusedGame, false);
+  useModalFocus(showSaveModal, saveModalRef, closeSaveModal, true);
 
   useEffect(() => {
     profileRef.current = profile;
@@ -56,7 +64,7 @@ export default function Casino() {
   useEffect(() => {
     let active = true;
     const sync = async () => {
-      const p = await getCurrentProfile();
+      const [p] = await Promise.all([getCurrentProfile(), loadCatalog()]);
       if (!active) return;
       profileRef.current = p;
       setProfile(p);
@@ -85,16 +93,6 @@ export default function Casino() {
       setProfile(synced);
     });
   }, [profileId]);
-
-  // Touche Échap pour quitter une table de jeu et revenir dans la salle 3D
-  useEffect(() => {
-    if (!focusedGame) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFocusedGame(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [focusedGame]);
 
   const activeCollection = profile ? profile.collection : guestCollection;
   const activeCoins = profile ? profile.coins : guestCoins;
@@ -352,6 +350,15 @@ export default function Casino() {
           </div>
         </div>
 
+        {/* Annonce lecteur d'écran sur la zone active */}
+        <div className="tw:sr-only" aria-live="polite">
+          {focusedGame
+            ? `${GAME_LABELS[focusedGame]} ouvert. Appuyez sur Échap pour revenir dans la salle.`
+            : nearGame
+              ? `Vous êtes devant ${GAME_LABELS[nearGame]}. Appuyez sur E ou activez le bouton pour jouer.`
+              : ""}
+        </div>
+
         {/* Invite de proximité lorsqu'on s'approche d'un jeu en vue 1ère personne */}
         {!focusedGame && nearGame && (
           <div className="tw:pointer-events-none tw:relative tw:z-20 tw:mt-auto tw:mb-3 tw:flex tw:justify-center">
@@ -368,7 +375,9 @@ export default function Casino() {
         {/* Panneau interactif rapproché du mini-jeu sélectionné */}
         {focusedGame && (
           <div
-            className="tw:relative tw:z-30 tw:mx-auto tw:my-2 tw:flex-1 tw:w-full tw:max-w-4xl tw:overflow-y-auto tw:px-3 sm:tw:px-4"
+            ref={gamePanelRef}
+            tabIndex={-1}
+            className="tw:relative tw:z-30 tw:mx-auto tw:my-2 tw:flex-1 tw:w-full tw:max-w-4xl tw:overflow-y-auto tw:px-3 sm:tw:px-4 tw:focus:outline-none"
             role="dialog"
             aria-modal="true"
             aria-label={GAME_LABELS[focusedGame]}
@@ -417,8 +426,10 @@ export default function Casino() {
             onClick={() => setShowSaveModal(false)}
           >
             <div
+              ref={saveModalRef}
+              tabIndex={-1}
               onClick={(e) => e.stopPropagation()}
-              className="museum-panel tw:w-full tw:max-w-md tw:border-amber-400/40 tw:p-6"
+              className="museum-panel tw:w-full tw:max-w-md tw:border-amber-400/40 tw:p-6 tw:focus:outline-none"
             >
               <h2 className="tw:text-lg tw:font-extrabold tw:text-white">Mode Démo · Connexion requise</h2>
               <p className="tw:mt-2 tw:text-sm tw:text-slate-300">

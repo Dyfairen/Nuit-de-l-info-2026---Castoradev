@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatBadgeCoins, formatCoins, type Profile } from "../store/profile";
 import { getCurrentProfile, logout, PROFILE_UPDATED_EVENT, subscribeToProfile } from "../store/profileRepo";
@@ -27,6 +27,7 @@ export default function Header() {
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
   const menuOpen = menuOpenPath === location.pathname;
 
   useEffect(() => {
@@ -66,6 +67,7 @@ export default function Header() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMenuOpenPath(null);
+        menuBtnRef.current?.focus();
       }
     };
 
@@ -176,6 +178,7 @@ export default function Header() {
           </div>
 
           <button
+            ref={menuBtnRef}
             type="button"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"

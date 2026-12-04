@@ -1,7 +1,7 @@
 // Référentiel Firestore des cartes (`cards/{cardId}`) avec leurs propriétés encodées en Base64.
 
 import { collection, doc, getDoc, getDocs, writeBatch } from "firebase/firestore";
-import { CARDS, CARDS_BY_ID, getCard } from "../data/cards";
+import { CARDS, CARDS_BY_ID, getCard, loadCatalog, loadShardsForCardIds } from "../data/cards";
 import type { Card } from "../data/types";
 import { decodeCardPropertiesBase64, encodeCardPropertiesBase64 } from "../lib/cardCodec";
 import { auth, db, FIRESTORE_COLLECTIONS } from "../lib/firebase";
@@ -51,6 +51,7 @@ export function buildCardCatalogDocs(cards: readonly Card[] = CARDS, now = Date.
  */
 export async function syncCardsCatalogToFirestore(): Promise<{ created: number; deleted: number }> {
   if (!db || !auth?.currentUser) return { created: 0, deleted: 0 };
+  await loadCatalog();
 
   const firestore = db;
   const cardsRef = collection(firestore, FIRESTORE_COLLECTIONS.cards);
@@ -85,7 +86,7 @@ export async function syncCardsCatalogToFirestore(): Promise<{ created: number; 
  * avec repli sur le catalogue local `CARDS` si Firestore est indisponible ou vide.
  */
 export async function fetchCardsCatalog(): Promise<Card[]> {
-  if (!db) return [...CARDS];
+  if (!db) return [...(await loadCatalog())];
 
   try {
     const snapshot = await getDocs(collection(db, FIRESTORE_COLLECTIONS.cards));
@@ -94,9 +95,9 @@ export async function fetchCardsCatalog(): Promise<Card[]> {
       const card = fromFirestoreCardDoc(docSnap.data());
       if (card) decoded.push(card);
     }
-    return decoded.length > 0 ? decoded : [...CARDS];
+    return decoded.length > 0 ? decoded : [...(await loadCatalog())];
   } catch {
-    return [...CARDS];
+    return [...(await loadCatalog())];
   }
 }
 
@@ -105,7 +106,10 @@ export async function fetchCardsCatalog(): Promise<Card[]> {
  * en décodant `propertiesBase64`, avec repli sur le catalogue local.
  */
 export async function getCardFromFirestore(cardId: string): Promise<Card | undefined> {
-  if (!db) return getCard(cardId);
+  if (!db) {
+    await loadShardsForCardIds([cardId]);
+    return getCard(cardId);
+  }
 
   try {
     const snap = await getDoc(doc(db, FIRESTORE_COLLECTIONS.cards, cardId));
@@ -117,5 +121,6 @@ export async function getCardFromFirestore(cardId: string): Promise<Card | undef
     // Repli sur le catalogue local en cas d'erreur réseau ou hors-ligne.
   }
 
+  await loadShardsForCardIds([cardId]);
   return getCard(cardId);
 }

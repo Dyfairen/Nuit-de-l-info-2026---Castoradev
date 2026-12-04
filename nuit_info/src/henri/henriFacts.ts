@@ -46,7 +46,7 @@ export const IDLE_FACTS: readonly string[] = [
   "Une minute dure 60 secondes. Pendant ce temps, tes tirages se rechargent. Un peu.",
   "Un tirage de 5 cartes contient 5 cartes. J'ai compté.",
   "La molette de ta souris sert à faire défiler. Tu le savais sûrement déjà.",
-  "Je suis un protogène. Les protogènes sont des protogènes.",
+  "Je suis un protogen. Les protogens sont des protogens.",
   "Fun fact : 2026 vient après 2025.",
   "Le casino contient des machines de casino.",
   "Ma visière est noire parce qu'elle n'est pas d'une autre couleur.",
@@ -107,7 +107,7 @@ const GENERAL_INTERESTING_FACTS: readonly string[] = [
   "Vrai fait : la Nuit de l'Info est un défi national où des étudiants codent toute une nuit, du coucher au lever du soleil, depuis 2007.",
   "Vrai fait : la fanfare que tu entends sur une carte légendaire n'est pas un fichier audio. Elle est synthétisée en direct par ton navigateur (Web Audio API) : zéro téléchargement, c'est plus sobre.",
   "Vrai fait : un tirage aléatoire n'a pas de mémoire. Après 10 communes, ta prochaine carte n'a pas plus de chances d'être légendaire. C'est le « sophisme du joueur ».",
-  "Vrai fait : les protogènes sont une espèce de fiction à visière lumineuse, imaginée par l'artiste Malice-risu. Ma visière affiche mes émotions, comme un écran LED.",
+  "Vrai fait : les protogens sont une espèce de fiction à visière lumineuse, imaginée par l'artiste Malice-risu. Ma visière affiche mes émotions, comme un écran LED.",
 ];
 
 /** Un vrai fait intéressant, général ou sur les probabilités du jeu. */

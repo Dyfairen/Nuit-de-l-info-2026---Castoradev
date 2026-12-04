@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { CARDS } from "../../data/cards";
+import { TOTAL_CARDS_COUNT } from "../../data/catalogMeta";
 import { collectionStats, formatCoins, type Profile } from "../../store/profile";
 import { getAccountAuthInfo } from "../../store/profileRepo";
+import { useModalFocus } from "../../utils/useModalFocus";
 import DeleteAccountPanel from "./DeleteAccountPanel";
 
 interface AccountModalProps {
@@ -15,16 +16,11 @@ interface AccountModalProps {
 /** Modale de gestion du compte (résumé du profil + suppression sécurisée avec validation). */
 export default function AccountModal({ profile, onClose, onDeleted }: AccountModalProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const authInfo = getAccountAuthInfo();
-  const stats = collectionStats(profile, CARDS.length);
+  const stats = collectionStats(profile, TOTAL_CARDS_COUNT);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  useModalFocus(true, dialogRef, onClose);
 
   const modalContent = (
     <div
@@ -35,8 +31,10 @@ export default function AccountModal({ profile, onClose, onDeleted }: AccountMod
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="museum-panel tw:my-auto tw:w-full tw:max-w-md tw:p-6"
+        className="museum-panel tw:my-auto tw:w-full tw:max-w-md tw:p-6 tw:focus:outline-none"
       >
         <div className="tw:flex tw:items-start tw:justify-between tw:gap-3">
           <div>
