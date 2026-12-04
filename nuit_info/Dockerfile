@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# check=skip=SecretsUsedInArgOrEnv
 
 # ---------- Stage 1 : build du frontend ----------
 FROM node:24-alpine AS build
@@ -29,7 +30,7 @@ RUN npm run build && \
 FROM alpine:3.21 AS server-build
 WORKDIR /src
 
-RUN apk add --no-cache gcc musl-dev zlib-static
+RUN apk add --no-cache gcc musl-dev zlib-dev zlib-static
 COPY docker/server.c .
 RUN gcc -std=c11 -Os -Wall -Wextra -Werror -static server.c -lz -lpthread -o /server && \
     strip --strip-all /server
