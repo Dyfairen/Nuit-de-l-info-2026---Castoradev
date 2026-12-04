@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { CARDS, getCard } from "../../data/cards";
+import { CARDS, CASINO_UNIQUE_TIERS, getCard } from "../../data/cards";
 import { RARITIES } from "../../data/rarities";
 import type { Card, CasinoGameId } from "../../data/types";
 import { casinoAudio } from "../../utils/casinoAudio";
 import {
   computeStakePower,
   countWagerCards,
+  getCasinoBetMultiplier,
   getCasinoProbabilityTable,
   type CardWagerItem,
 } from "../../utils/casinoRewards";
@@ -54,6 +55,8 @@ export function CardBetSelector({
   const stakePower = computeStakePower(wager);
   const totalSelected = countWagerCards(wager);
   const probTable = getCasinoProbabilityTable(game, stakePower, bonusMultiplier);
+  const coeff = getCasinoBetMultiplier(stakePower, bonusMultiplier);
+  const uniqueTiers = CASINO_UNIQUE_TIERS[game];
 
   return (
     <div className="tw:rounded-xl tw:border tw:border-amber-500/30 tw:bg-black/35 tw:p-3.5">
@@ -63,11 +66,14 @@ export function CardBetSelector({
             1. Sélectionner votre mise en cartes
           </h3>
           <p className="tw:text-xs tw:text-slate-300">
-            Misez 1 ou plusieurs cartes de votre deck : plus la puissance est haute, plus les raretés montent.
+            Misez 1 ou plusieurs cartes : 100 ★ de puissance = coeff ×10 sur les raretés Gacha et débloque toutes les cartes uniques légendaires.
           </p>
         </div>
 
-        <div className="tw:flex tw:items-center tw:gap-2">
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+          <span className="tw:rounded-full tw:border tw:border-purple-400/50 tw:bg-purple-500/15 tw:px-3 tw:py-1 tw:text-xs tw:font-extrabold tw:text-purple-200 tw:tabular-nums">
+            Coeff Gacha : ×{coeff}
+          </span>
           <span className="tw:rounded-full tw:border tw:border-amber-400/40 tw:bg-amber-500/15 tw:px-3 tw:py-1 tw:text-xs tw:font-bold tw:text-amber-200 tw:tabular-nums">
             Mise : {totalSelected} carte(s) · {stakePower} ★
           </span>
@@ -132,6 +138,35 @@ export function CardBetSelector({
         </div>
       )}
 
+      {/* Paliers de cartes uniques légendaires */}
+      <div className="tw:mt-3 tw:border-t tw:border-white/10 tw:pt-2.5">
+        <p className="tw:text-[11px] tw:font-bold tw:uppercase tw:tracking-wider tw:text-amber-300">
+          Cartes Uniques Légendaires accessibles ({uniqueTiers.filter((t) => stakePower >= t.minBet).length}/{uniqueTiers.length})
+        </p>
+        <div className="tw:mt-1.5 tw:grid tw:grid-cols-1 tw:gap-1.5 sm:tw:grid-cols-2">
+          {uniqueTiers.map((tier) => {
+            const unlocked = stakePower >= tier.minBet;
+            return (
+              <div
+                key={tier.card.id}
+                className={`tw:flex tw:items-center tw:justify-between tw:gap-2 tw:rounded-md tw:border tw:px-2.5 tw:py-1 ${
+                  unlocked
+                    ? "tw:border-amber-400/45 tw:bg-amber-500/15 tw:text-amber-100"
+                    : "tw:border-white/10 tw:bg-white/5 tw:text-slate-400"
+                }`}
+              >
+                <span className="tw:truncate tw:text-xs tw:font-semibold">
+                  {unlocked ? "★" : "🔒"} {tier.card.nom}
+                </span>
+                <span className="tw:shrink-0 tw:text-[11px] tw:font-bold tw:tabular-nums">
+                  {tier.minBet}+ ★
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Transparence des probabilités */}
       <div className="tw:mt-3 tw:border-t tw:border-white/10 tw:pt-2.5">
         <button
@@ -140,7 +175,7 @@ export function CardBetSelector({
           className="tw:flex tw:w-full tw:items-center tw:justify-between tw:text-left tw:text-xs tw:font-semibold tw:text-sky-300 hover:tw:text-sky-200"
           aria-expanded={showOdds}
         >
-          <span>Table des probabilités de récompense (transparence)</span>
+          <span>Table des probabilités (base Gacha ×{coeff})</span>
           <span>{showOdds ? "Masquer ▲" : "Afficher ▼"}</span>
         </button>
 
@@ -149,12 +184,18 @@ export function CardBetSelector({
             {probTable.map((row) => (
               <div
                 key={row.label}
-                className="tw:flex tw:items-center tw:justify-between tw:rounded-md tw:bg-white/5 tw:px-2.5 tw:py-1 tw:text-xs"
+                className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:rounded-md tw:bg-white/5 tw:px-2.5 tw:py-1 tw:text-xs"
               >
                 <span className="tw:truncate tw:font-medium" style={{ color: row.color }}>
-                  {row.label}
+                  {row.label}{" "}
+                  <span className="tw:text-[10px] tw:text-slate-400">(Gacha {row.baseGachaPercent} %)</span>
                 </span>
-                <span className="tw:font-bold tw:text-white tw:tabular-nums">{row.chancePercent} %</span>
+                <span className="tw:shrink-0 tw:font-bold tw:text-white tw:tabular-nums">
+                  {row.chancePercent} %{" "}
+                  {row.multiplier > 1 && (
+                    <span className="tw:text-[10px] tw:text-amber-300">(×{row.multiplier})</span>
+                  )}
+                </span>
               </div>
             ))}
           </div>

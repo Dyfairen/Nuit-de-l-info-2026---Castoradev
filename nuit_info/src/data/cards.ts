@@ -51,9 +51,21 @@ const RARITY_STAT_BOUNDS: Record<RarityId, [min: number, max: number]> = {
 };
 
 const CASINO_EXCLUSIVE_IDS: Record<string, CasinoGameId> = {
+  // Machine à sous (4 cartes uniques légendaires selon le palier de mise)
   "N1-NUM-0004": "slot",
+  "N1-NUM-0027": "slot",
+  "N2-EUR-0037": "slot",
+  "N2-NUM-0036": "slot",
+  // Blackjack (4 cartes uniques légendaires selon le palier de mise)
   "N2-NUM-0001": "blackjack",
+  "N2-NUM-0011": "blackjack",
+  "N2-SCI-0023": "blackjack",
+  "N1-ECO-0013": "blackjack",
+  // Roulette américaine (4 cartes uniques légendaires selon le palier de mise)
   "N1-SCI-0032": "roulette",
+  "N1-SCI-0045": "roulette",
+  "N2-ESP-0026": "roulette",
+  "N2-SCI-0019": "roulette",
 };
 
 function hashSeed(input: string): number {
@@ -120,12 +132,44 @@ export function getCard(id: string): Card | undefined {
   return CARDS_BY_ID.get(id);
 }
 
-/** Cartes uniques exclusives gagnables dans chaque zone du casino. */
+/** Cartes uniques phares (compatibilité affichage par jeu). */
 export const CASINO_EXCLUSIVE_CARDS: Record<CasinoGameId, Card> = {
   slot: CARDS_BY_ID.get("N1-NUM-0004")!,
   blackjack: CARDS_BY_ID.get("N2-NUM-0001")!,
   roulette: CARDS_BY_ID.get("N1-SCI-0032")!,
 };
+
+export interface CasinoUniqueTier {
+  card: Card;
+  minBet: number;
+}
+
+/** Toutes les cartes uniques légendaires obtenables au casino selon la mise minimale en coins. */
+export const CASINO_UNIQUE_TIERS: Record<CasinoGameId, readonly CasinoUniqueTier[]> = {
+  slot: [
+    { card: CARDS_BY_ID.get("N1-NUM-0004")!, minBet: 1 },
+    { card: CARDS_BY_ID.get("N1-NUM-0027")!, minBet: 25 },
+    { card: CARDS_BY_ID.get("N2-EUR-0037")!, minBet: 50 },
+    { card: CARDS_BY_ID.get("N2-NUM-0036")!, minBet: 100 },
+  ],
+  blackjack: [
+    { card: CARDS_BY_ID.get("N2-NUM-0001")!, minBet: 1 },
+    { card: CARDS_BY_ID.get("N2-NUM-0011")!, minBet: 25 },
+    { card: CARDS_BY_ID.get("N2-SCI-0023")!, minBet: 50 },
+    { card: CARDS_BY_ID.get("N1-ECO-0013")!, minBet: 100 },
+  ],
+  roulette: [
+    { card: CARDS_BY_ID.get("N1-SCI-0032")!, minBet: 1 },
+    { card: CARDS_BY_ID.get("N1-SCI-0045")!, minBet: 25 },
+    { card: CARDS_BY_ID.get("N2-ESP-0026")!, minBet: 50 },
+    { card: CARDS_BY_ID.get("N2-SCI-0019")!, minBet: 100 },
+  ],
+};
+
+/** Liste plate de toutes les cartes uniques légendaires du casino. */
+export const ALL_CASINO_UNIQUE_CARDS: readonly (CasinoUniqueTier & { game: CasinoGameId })[] = (
+  ["slot", "blackjack", "roulette"] as const
+).flatMap((game) => CASINO_UNIQUE_TIERS[game].map((tier) => ({ ...tier, game })));
 
 /** Deck de départ de 12 cartes (10 modèles distincts + 2 doublons) issu de Wikimaster. */
 export const STARTER_DECK_COLLECTION: Readonly<Record<string, number>> = {

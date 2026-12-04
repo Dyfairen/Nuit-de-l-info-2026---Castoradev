@@ -29,8 +29,6 @@ const RESCUE_PACK: Readonly<Record<string, number>> = {
   "N2-ESP-0005": 1,
 };
 
-const RESCUE_COINS_AMOUNT = 50;
-
 export default function Casino() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -182,11 +180,6 @@ export default function Casino() {
     void handleUpdateCollection(merged);
   }, [activeCollection, handleUpdateCollection]);
 
-  const handleClaimRescueCoins = useCallback(() => {
-    casinoAudio.playWin(false);
-    void handleApplyCoinOutcome({ coinsDelta: RESCUE_COINS_AMOUNT });
-  }, [handleApplyCoinOutcome]);
-
   const toggleAudio = () => {
     const next = !muted;
     setMuted(next);
@@ -310,16 +303,6 @@ export default function Casino() {
               <span>{activeCoins} coins</span>
             </span>
 
-            {activeCoins <= 0 && (
-              <button
-                type="button"
-                onClick={handleClaimRescueCoins}
-                className="tw:rounded-full tw:border tw:border-emerald-400/60 tw:bg-emerald-500/25 tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:text-emerald-200 tw:backdrop-blur-md hover:tw:bg-emerald-500/35"
-              >
-                🪙 +50 coins de secours
-              </button>
-            )}
-
             {!profile ? (
               <button
                 type="button"
@@ -375,7 +358,6 @@ export default function Casino() {
                 <SlotMachineGame
                   coins={activeCoins}
                   onApplyCoinOutcome={(outcome) => void handleApplyCoinOutcome(outcome)}
-                  onRequestRescueCoins={handleClaimRescueCoins}
                   onSpinStateChange={handleSlotSpinChange}
                   onClose={() => setFocusedGame(null)}
                 />
@@ -392,7 +374,6 @@ export default function Casino() {
                 <AmericanRouletteGame
                   coins={activeCoins}
                   onApplyCoinOutcome={(outcome) => void handleApplyCoinOutcome(outcome)}
-                  onRequestRescueCoins={handleClaimRescueCoins}
                   onSpinStateChange={handleRouletteSpinChange}
                   onClose={() => setFocusedGame(null)}
                 />

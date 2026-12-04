@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CASINO_EXCLUSIVE_CARDS } from "../../data/cards";
+import { CASINO_UNIQUE_TIERS } from "../../data/cards";
 import type { Card } from "../../data/types";
 import { casinoAudio } from "../../utils/casinoAudio";
 import {
@@ -312,8 +312,7 @@ export function BlackjackGame({
             Table VIP Blackjack 21
           </h2>
           <p className="tw:text-xs tw:text-slate-300">
-            Le croupier tire jusqu&apos;à 16 et s&apos;arrête à 17 · Carte Unique :{" "}
-            <strong className="tw:text-amber-300">{CASINO_EXCLUSIVE_CARDS.blackjack.nom}</strong>
+            Le croupier tire jusqu&apos;à 16 et s&apos;arrête à 17 · {CASINO_UNIQUE_TIERS.blackjack.length} Cartes Uniques Légendaires selon la puissance misée
           </p>
         </div>
         <button type="button" onClick={onClose} className="btn btn-secondary tw:min-h-9 tw:text-xs">

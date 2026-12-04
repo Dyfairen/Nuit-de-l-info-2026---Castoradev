@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CARDS, CASINO_EXCLUSIVE_CARDS } from "../../data/cards";
+import { ALL_CASINO_UNIQUE_CARDS, CARDS } from "../../data/cards";
 import { RARITIES, RARITY_IDS, type RarityId } from "../../data/rarities";
 import { CATEGORIES, type Card } from "../../data/types";
 import { totalCardsInCollection } from "../../utils/casinoRewards";
@@ -21,8 +21,7 @@ export function DeckHud({ collection, onResetOrClaimPack }: DeckHudProps) {
 
   const totalCount = totalCardsInCollection(collection);
   const uniqueOwned = Object.values(collection).filter((n) => n > 0).length;
-  const exclusiveList = Object.values(CASINO_EXCLUSIVE_CARDS);
-  const exclusiveOwnedCount = exclusiveList.filter((c) => (collection[c.id] ?? 0) > 0).length;
+  const exclusiveOwnedCount = ALL_CASINO_UNIQUE_CARDS.filter((t) => (collection[t.card.id] ?? 0) > 0).length;
 
   return (
     <aside
@@ -37,28 +36,28 @@ export function DeckHud({ collection, onResetOrClaimPack }: DeckHudProps) {
             Mon Deck ({totalCount} cartes · {uniqueOwned} modèles)
           </span>
 
-          <div className="tw:flex tw:items-center tw:gap-1.5">
-            {exclusiveList.map((ex) => {
+          <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
+            {ALL_CASINO_UNIQUE_CARDS.slice(0, 6).map(({ card: ex, minBet }) => {
               const hasIt = (collection[ex.id] ?? 0) > 0;
               return (
                 <button
                   key={ex.id}
                   type="button"
                   onClick={() => setInspectedCard(ex)}
-                  title={`${ex.nom} (${hasIt ? "Obtenue" : "Non débloquée"})`}
-                  className={`tw:inline-flex tw:items-center tw:gap-1 tw:rounded-full tw:border tw:px-2.5 tw:py-0.5 tw:text-[11px] tw:font-bold tw:transition-colors ${
+                  title={`${ex.nom} · Palier ${minBet}+ coins (${hasIt ? "Obtenue" : "Non débloquée"})`}
+                  className={`tw:inline-flex tw:items-center tw:gap-1 tw:rounded-full tw:border tw:px-2 tw:py-0.5 tw:text-[11px] tw:font-bold tw:transition-colors ${
                     hasIt
                       ? "tw:border-amber-400 tw:bg-amber-500/20 tw:text-amber-200"
                       : "tw:border-slate-700 tw:bg-slate-900/70 tw:text-slate-400 hover:tw:border-slate-500"
                   }`}
                 >
                   <span>{hasIt ? "★" : "☆"}</span>
-                  <span className="tw:hidden sm:tw:inline">{ex.nom}</span>
+                  <span className="tw:hidden xl:tw:inline tw:max-w-[7rem] tw:truncate">{ex.nom}</span>
                 </button>
               );
             })}
-            <span className="tw:text-[11px] tw:font-semibold tw:text-slate-400">
-              ({exclusiveOwnedCount}/3 uniques)
+            <span className="tw:text-[11px] tw:font-semibold tw:text-amber-200/90">
+              ({exclusiveOwnedCount}/{ALL_CASINO_UNIQUE_CARDS.length} uniques légendaires)
             </span>
           </div>
         </div>
@@ -105,6 +104,37 @@ export function DeckHud({ collection, onResetOrClaimPack }: DeckHudProps) {
       {/* Vue étendue filtrable par rareté */}
       {expanded && (
         <div className="tw:border-t tw:border-white/10 tw:p-4">
+          <div className="tw:mb-3 tw:rounded-xl tw:border tw:border-amber-400/25 tw:bg-black/30 tw:p-2.5">
+            <p className="tw:text-[11px] tw:font-bold tw:uppercase tw:tracking-wider tw:text-amber-300">
+              Collection des {ALL_CASINO_UNIQUE_CARDS.length} Cartes Uniques Légendaires du Casino ({exclusiveOwnedCount}/{ALL_CASINO_UNIQUE_CARDS.length})
+            </p>
+            <div className="tw:mt-2 tw:grid tw:grid-cols-1 tw:gap-1.5 sm:tw:grid-cols-2 lg:tw:grid-cols-4">
+              {ALL_CASINO_UNIQUE_CARDS.map(({ card: ex, minBet, game }) => {
+                const hasIt = (collection[ex.id] ?? 0) > 0;
+                const gameLabel = game === "slot" ? "Machine" : game === "blackjack" ? "Blackjack" : "Roulette";
+                return (
+                  <button
+                    key={ex.id}
+                    type="button"
+                    onClick={() => setInspectedCard(ex)}
+                    className={`tw:flex tw:items-center tw:justify-between tw:gap-2 tw:rounded-lg tw:border tw:px-2.5 tw:py-1.5 tw:text-left tw:text-xs ${
+                      hasIt
+                        ? "tw:border-amber-400/50 tw:bg-amber-500/15 tw:text-amber-100"
+                        : "tw:border-white/10 tw:bg-white/5 tw:text-slate-400 hover:tw:border-white/25"
+                    }`}
+                  >
+                    <span className="tw:truncate tw:font-semibold">
+                      {hasIt ? "★" : "☆"} {ex.nom}
+                    </span>
+                    <span className="tw:shrink-0 tw:text-[10px] tw:font-bold tw:text-amber-300">
+                      {gameLabel} · {minBet}+🪙
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
             <button
               type="button"

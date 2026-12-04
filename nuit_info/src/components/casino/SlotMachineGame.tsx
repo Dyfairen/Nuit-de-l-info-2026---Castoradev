@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CASINO_EXCLUSIVE_CARDS } from "../../data/cards";
+import { CASINO_UNIQUE_TIERS } from "../../data/cards";
 import type { Card } from "../../data/types";
 import { casinoAudio } from "../../utils/casinoAudio";
 import { henriReactToCards, henriSay } from "../../henri/henriBus";
@@ -38,7 +38,6 @@ function pickWeightedSymbol(): SlotSymbol {
 interface SlotMachineGameProps {
   coins: number;
   onApplyCoinOutcome: (outcome: { coinsDelta: number; rewardCards?: Card[] }) => void;
-  onRequestRescueCoins: () => void;
   onSpinStateChange: (spinning: boolean) => void;
   onClose: () => void;
 }
@@ -46,7 +45,6 @@ interface SlotMachineGameProps {
 export function SlotMachineGame({
   coins,
   onApplyCoinOutcome,
-  onRequestRescueCoins,
   onSpinStateChange,
   onClose,
 }: SlotMachineGameProps) {
@@ -193,8 +191,7 @@ export function SlotMachineGame({
             Bandit Manchot du Musée
           </h2>
           <p className="tw:text-xs text-slate-300">
-            Mises en coins · Carte Unique exclusive :{" "}
-            <strong className="tw:text-amber-300">{CASINO_EXCLUSIVE_CARDS.slot.nom}</strong>
+            Mises en coins · {CASINO_UNIQUE_TIERS.slot.length} Cartes Uniques Légendaires débloquables selon votre mise
           </p>
         </div>
         <button type="button" onClick={onClose} className="btn btn-secondary tw:min-h-9 tw:text-xs">
@@ -277,7 +274,6 @@ export function SlotMachineGame({
         bet={bet}
         onChangeBet={setBet}
         disabled={spinning}
-        onRequestRescueCoins={onRequestRescueCoins}
       />
     </div>
   );

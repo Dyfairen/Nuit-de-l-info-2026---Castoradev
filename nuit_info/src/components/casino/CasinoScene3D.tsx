@@ -570,7 +570,7 @@ export default function CasinoScene3D({
     crown.position.y = 2.6;
 
     // Panneau néon Machine à sous
-    const slotSignTex = track(createNeonSignTexture("MACHINE À SOUS", "Unique : Jackpot Doré · Miser des cartes", "#f59e0b"));
+    const slotSignTex = track(createNeonSignTexture("MACHINE À SOUS", "4 Uniques Légendaires · Mises en coins", "#f59e0b"));
     const slotSignMat = track(new THREE.MeshBasicMaterial({ map: slotSignTex }));
     const slotSign = new THREE.Mesh(track(new THREE.PlaneGeometry(2.6, 0.76)), slotSignMat);
     slotSign.position.set(0, 3.45, 0);
@@ -619,7 +619,7 @@ export default function CasinoScene3D({
       bjGroup.add(stool);
     });
 
-    const bjSignTex = track(createNeonSignTexture("BLACKJACK 21", "Unique : As de l'Ombre · Croupier à 17", "#34d399"));
+    const bjSignTex = track(createNeonSignTexture("BLACKJACK 21", "4 Uniques Légendaires · Croupier à 17", "#34d399"));
     const bjSignMat = track(new THREE.MeshBasicMaterial({ map: bjSignTex }));
     const bjSign = new THREE.Mesh(track(new THREE.PlaneGeometry(3.0, 0.86)), bjSignMat);
     bjSign.position.set(0, 3.35, -0.2);
@@ -660,7 +660,7 @@ export default function CasinoScene3D({
     );
     ivoryBall.position.set(-0.98, 1.12, 0.46);
 
-    const roulSignTex = track(createNeonSignTexture("ROULETTE AMÉRICAINE 00", "Unique : Double Zéro · 38 numéros", "#f87171"));
+    const roulSignTex = track(createNeonSignTexture("ROULETTE AMÉRICAINE 00", "4 Uniques Légendaires · 38 numéros", "#f87171"));
     const roulSignMat = track(new THREE.MeshBasicMaterial({ map: roulSignTex }));
     const roulSign = new THREE.Mesh(track(new THREE.PlaneGeometry(3.0, 0.86)), roulSignMat);
     roulSign.position.set(0, 3.35, 0);

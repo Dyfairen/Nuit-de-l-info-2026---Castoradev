@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CASINO_EXCLUSIVE_CARDS } from "../../data/cards";
+import { CASINO_UNIQUE_TIERS } from "../../data/cards";
 import type { Card } from "../../data/types";
 import { casinoAudio } from "../../utils/casinoAudio";
 import { rollCasinoRewards } from "../../utils/casinoRewards";
@@ -73,7 +73,6 @@ function createSpinPlan(startWheel: number, startBall: number) {
 interface AmericanRouletteGameProps {
   coins: number;
   onApplyCoinOutcome: (outcome: { coinsDelta: number; rewardCards?: Card[] }) => void;
-  onRequestRescueCoins: () => void;
   onSpinStateChange: (spinning: boolean) => void;
   onClose: () => void;
 }
@@ -81,7 +80,6 @@ interface AmericanRouletteGameProps {
 export function AmericanRouletteGame({
   coins,
   onApplyCoinOutcome,
-  onRequestRescueCoins,
   onSpinStateChange,
   onClose,
 }: AmericanRouletteGameProps) {
@@ -204,8 +202,7 @@ export function AmericanRouletteGame({
             Cylindre Américain &amp; Tapis de Mise
           </h2>
           <p className="tw:text-xs text-slate-300">
-            38 cases (1–36 + 0 + 00) · Mises en coins · Carte Unique :{" "}
-            <strong className="tw:text-amber-300">{CASINO_EXCLUSIVE_CARDS.roulette.nom}</strong>
+            38 cases (1–36 + 0 + 00) · Mises en coins · {CASINO_UNIQUE_TIERS.roulette.length} Cartes Uniques Légendaires selon la mise
           </p>
         </div>
         <button type="button" onClick={onClose} className="btn btn-secondary tw:min-h-9 tw:text-xs">
@@ -440,7 +437,6 @@ export function AmericanRouletteGame({
         bet={bet}
         onChangeBet={setBet}
         disabled={spinning}
-        onRequestRescueCoins={onRequestRescueCoins}
         bonusMultiplier={selectedBet.type === "straight" ? 2.5 : selectedBet.type.startsWith("dozen") ? 1.5 : 1}
       />
     </div>
