@@ -234,8 +234,9 @@ export default function Confidentialite() {
                   .
                 </li>
                 <li>
-                  <strong className="tw:text-white">Hébergeur du site</strong> : <Fill value={WEB_HOST.name} />, pour les
-                  journaux du serveur.
+                  <strong className="tw:text-white">Hébergeur du site</strong> : <Fill value={WEB_HOST.name} /> (
+                  {WEB_HOST.address}), pour la diffusion des pages et les journaux HTTP du serveur.{" "}
+                  {WEB_HOST.transfers}
                 </li>
                 <li>
                   <strong className="tw:text-white">Google</strong>, si et seulement si vous cliquez sur « Continuer avec
@@ -310,8 +311,12 @@ export default function Confidentialite() {
               />
               <p>
                 Aucun script de réseau social, de publicité ou d&apos;analyse (Google Analytics, pixel Meta, etc.)
-                n&apos;est chargé. La protection anti-robots reCAPTCHA (App Check) est désactivée : elle ne serait
-                activée qu&apos;après mise à jour de cette page.
+                n&apos;est chargé. La protection anti-robots reCAPTCHA (App Check) est désactivée par défaut sur ce
+                déploiement (aucune clé <code className="tw:text-white">VITE_FIREBASE_APPCHECK_SITE_KEY</code> configurée) :
+                elle ne serait activée qu&apos;après mise à jour de cette page. En mode développement local uniquement,
+                une clé technique <code className="tw:text-white">castordevs:v1:dev-session</code> peut être écrite dans{" "}
+                <code className="tw:text-white">localStorage</code> pour simuler les comptes de test (désactivée en
+                production).
               </p>
             </LegalSection>
 

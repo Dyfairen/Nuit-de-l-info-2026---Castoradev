@@ -63,10 +63,16 @@ export default function MentionsLegales() {
                   Établissement : <Fill value={PUBLISHER.school} />
                 </li>
                 <li>
-                  Directeur ou directrice de la publication : <Fill value={PUBLISHER.publicationDirector} />
+                  Directeur de la publication (art. 6-III LCEN) : <Fill value={PUBLISHER.publicationDirector} />
                 </li>
                 <li>
-                  Contact : <Fill value={PUBLISHER.contactEmail} />
+                  Contact :{" "}
+                  <a
+                    href={`mailto:${PUBLISHER.contactEmail}`}
+                    className="tw:font-semibold tw:text-white tw:underline"
+                  >
+                    {PUBLISHER.contactEmail}
+                  </a>
                 </li>
               </ul>
               <p>
@@ -78,7 +84,7 @@ export default function MentionsLegales() {
 
             <LegalSection id="hebergement" title="2. Hébergement">
               <p>
-                <strong className="tw:text-white">Pages du site</strong> (GitHub Pages) :
+                <strong className="tw:text-white">Pages du site (déploiement public GitHub Pages)</strong> :
               </p>
               <ul className="tw:list-none tw:space-y-1.5 tw:p-0">
                 <li>
@@ -88,23 +94,37 @@ export default function MentionsLegales() {
                   <Fill value={WEB_HOST.address} />
                 </li>
                 <li>
-                  <Fill value={WEB_HOST.phone} />
+                  Téléphone : <Fill value={WEB_HOST.phone} /> ·{" "}
+                  <a href={WEB_HOST.privacyUrl} target="_blank" rel="noopener noreferrer">
+                    Politique de confidentialité GitHub
+                  </a>
                 </li>
               </ul>
               <p>
                 <strong className="tw:text-white">Comptes et base de données</strong> (Firebase Authentication et Cloud
-                Firestore) : Google Ireland Limited, {DATA_PROCESSOR.address}, tél. {DATA_PROCESSOR.phone}.
+                Firestore) : {DATA_PROCESSOR.name}, {DATA_PROCESSOR.address}, tél. {DATA_PROCESSOR.phone}. En cas de
+                déploiement auto-hébergé via le conteneur Docker du dépôt (<code className="tw:text-white">Dockerfile</code>),
+                les fichiers statiques sont servis directement par l&apos;infrastructure de l&apos;exploitant sans tiers
+                supplémentaire.
               </p>
             </LegalSection>
 
             <LegalSection id="donnees" title="3. Données personnelles & cookies">
               <p>
-                Le site ne dépose aucun cookie et ne charge aucun traceur publicitaire ni de réseau social. Le
-                détail de chaque donnée traitée, sa finalité, sa durée de conservation et vos droits figurent dans la{" "}
+                Le site <strong className="tw:text-white">ne dépose aucun cookie</strong> et ne charge aucun script ni
+                traceur publicitaire ou de réseau social : les boutons de partage sont de simples liens et les photos des
+                cartes (Wikimedia Commons) sont demandées sans cookie ni référent (<code className="tw:text-white">crossorigin=&quot;anonymous&quot;</code>,{" "}
+                <code className="tw:text-white">referrerpolicy=&quot;no-referrer&quot;</code>). La mesure d&apos;audience
+                maison est anonyme, exemptée de consentement (art. 82 loi Informatique et Libertés) et refusable en un
+                clic.
+              </p>
+              <p>
+                Le détail complet des traitements, bases légales, durées de conservation, destinataires et vos droits
+                figure dans la{" "}
                 <Link to="/confidentialite" className="tw:font-semibold tw:text-[var(--color-museum-accent-light)]">
                   politique de confidentialité
                 </Link>
-                , qui permet aussi de supprimer votre compte et de refuser la mesure d&apos;audience. Les{" "}
+                , qui permet aussi de supprimer votre compte et de vous opposer à la mesure d&apos;audience. Les{" "}
                 <Link to="/statistiques" className="tw:font-semibold tw:text-[var(--color-museum-accent-light)]">
                   statistiques de fréquentation
                 </Link>{" "}
@@ -226,12 +246,16 @@ export default function MentionsLegales() {
               </h2>
               <div className="tw:mt-4 tw:space-y-3 tw:text-sm tw:text-[var(--color-museum-muted)]">
                 <p>
-                  Les textes de présentation et l&apos;interface du site sont réalisés par
-                  l&apos;équipe <strong className="tw:font-semibold tw:text-white">Les castordevs</strong>{" "}
-                  pour la Nuit de l&apos;Info 2026. Le catalogue rassemble{" "}
-                  {TOTAL_CARDS_COUNT.toLocaleString("fr-FR")} cartes (2006–2046) réparties en 13 galeries ;
-                  les cartes datées après décembre 2026 ou marquées comme prospectives correspondent à
-                  des scénarios fictifs explicitement signalés comme tels.
+                  Les textes de présentation, le code source open source (disponible sur{" "}
+                  <a href={SITE.repoUrl} target="_blank" rel="noopener noreferrer">
+                    GitHub
+                  </a>
+                  ) et l&apos;interface du site sont réalisés par l&apos;équipe{" "}
+                  <strong className="tw:font-semibold tw:text-white">Les castordevs</strong> pour la Nuit de l&apos;Info
+                  2026, à partir du référentiel thématique <em>Wikimaster</em>. Le catalogue rassemble{" "}
+                  {TOTAL_CARDS_COUNT.toLocaleString("fr-FR")} cartes (2006–2046) réparties en 13 galeries ; les cartes
+                  datées après décembre 2026 ou marquées comme prospectives correspondent à des scénarios fictifs
+                  explicitement signalés comme tels.
                 </p>
                 <p>
                   Les illustrations photographiques associées aux fiches proviennent de Wikimedia

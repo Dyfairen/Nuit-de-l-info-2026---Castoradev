@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CASINO_UNIQUE_TIERS } from "../../data/cards";
 import type { Card } from "../../data/types";
+import { computeBlackjackMoveAdvice } from "../../utils/casinoAdvisorAI";
 import { casinoAudio } from "../../utils/casinoAudio";
 import {
   applyWagerOutcomeToCollection,
@@ -307,6 +308,13 @@ export function BlackjackGame({
   const playerScore = handValue(playerHand);
   const dealerVisibleScore =
     phase === "player" && dealerHand.length > 0 ? handValue([dealerHand[0]]) : handValue(dealerHand);
+  const moveAdvice = useMemo(
+    () =>
+      phase === "player"
+        ? computeBlackjackMoveAdvice(playerHand, dealerHand[0], shoe, canDouble)
+        : null,
+    [phase, playerHand, dealerHand, shoe, canDouble],
+  );
 
   return (
     <div className="tw:flex tw:flex-col tw:gap-4">
@@ -398,6 +406,17 @@ export function BlackjackGame({
             >
               {totalBet === 0 ? "Sélectionnez des cartes à miser" : "Distribuer les cartes"}
             </button>
+          )}
+
+          {phase === "player" && moveAdvice && (
+            <p
+              className="tw:mt-3 tw:rounded-lg tw:border tw:border-emerald-400/35 tw:bg-black/35 tw:px-3 tw:py-1.5 tw:text-center tw:text-xs tw:text-emerald-100"
+              role="status"
+            >
+              <span className="tw:font-extrabold tw:text-emerald-300">🤖 Conseil IA : {moveAdvice.label}</span>
+              {" · "}
+              <span className="tw:text-slate-200">{moveAdvice.reason}</span>
+            </p>
           )}
 
           {phase === "player" && (

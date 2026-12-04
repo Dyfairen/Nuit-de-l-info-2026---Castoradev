@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CARDS, CASINO_UNIQUE_TIERS, getCard } from "../../data/cards";
 import { RARITIES } from "../../data/rarities";
 import type { Card, CasinoGameId } from "../../data/types";
 import { formatCoins } from "../../store/profile";
+import { computeBlackjackWagerAdvice, type CardRecommendation } from "../../utils/casinoAdvisorAI";
 import { casinoAudio } from "../../utils/casinoAudio";
 import {
   computeStakePower,
@@ -33,10 +34,43 @@ export function CardBetSelector({
   bonusMultiplier = 1,
 }: CardBetSelectorProps) {
   const [showOdds, setShowOdds] = useState(false);
+  const [aiRecommendedOnly, setAiRecommendedOnly] = useState(game === "blackjack");
 
-  const ownedCards = CARDS.filter((c) => (collection[c.id] ?? 0) > 0).sort(
-    (a, b) => RARITIES[b.rarete].ordre - RARITIES[a.rarete].ordre
+  const ownedCards = useMemo(
+    () =>
+      CARDS.filter((c) => (collection[c.id] ?? 0) > 0).sort(
+        (a, b) => RARITIES[b.rarete].ordre - RARITIES[a.rarete].ordre,
+      ),
+    [collection],
   );
+
+  const aiAdvice = useMemo(
+    () => (game === "blackjack" ? computeBlackjackWagerAdvice(collection) : null),
+    [game, collection],
+  );
+
+  const recommendationById = useMemo(() => {
+    const map = new Map<string, CardRecommendation>();
+    if (!aiAdvice) return map;
+    for (const rec of aiAdvice.recommendations) {
+      map.set(rec.card.id, rec);
+    }
+    return map;
+  }, [aiAdvice]);
+
+  const displayedCards = useMemo(() => {
+    if (!aiAdvice || !aiRecommendedOnly) return ownedCards;
+    const activeWagerIds = new Set(wager.filter((w) => w.count > 0).map((w) => w.cardId));
+    const recommendedOrder = new Map(aiAdvice.recommendations.map((rec, idx) => [rec.card.id, idx]));
+
+    return ownedCards
+      .filter((c) => aiAdvice.recommendedCardIds.has(c.id) || activeWagerIds.has(c.id))
+      .sort((a, b) => {
+        const idxA = recommendedOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+        const idxB = recommendedOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+        return idxA - idxB;
+      });
+  }, [aiAdvice, aiRecommendedOnly, ownedCards, wager]);
 
   const getSelectedCount = (cardId: string) => wager.find((w) => w.cardId === cardId)?.count ?? 0;
 
@@ -51,6 +85,12 @@ export function CardBetSelector({
     const filtered = wager.filter((w) => w.cardId !== card.id);
     if (nextCount > 0) filtered.push({ cardId: card.id, count: nextCount });
     onChangeWager(filtered);
+  };
+
+  const applyAiWager = () => {
+    if (disabled || !aiAdvice || aiAdvice.recommendedWager.length === 0) return;
+    casinoAudio.playBet();
+    onChangeWager(aiAdvice.recommendedWager.map((item) => ({ ...item })));
   };
 
   const stakePower = computeStakePower(wager);
@@ -90,6 +130,62 @@ export function CardBetSelector({
         </div>
       </div>
 
+      {/* Barre IA : Toggle « Cartes recommandées uniquement » (style identique à Collection) + suggestion automatique */}
+      {aiAdvice && ownedCards.length > 0 && (
+        <div className="tw:mt-3 tw:rounded-xl tw:border tw:border-emerald-400/35 tw:bg-emerald-950/35 tw:p-3">
+          <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2.5">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={aiRecommendedOnly}
+              onClick={() => setAiRecommendedOnly((prev) => !prev)}
+              className={`tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-2.5 tw:rounded-lg tw:border tw:px-3 tw:py-1.5 tw:text-xs tw:font-semibold tw:transition-colors ${
+                aiRecommendedOnly
+                  ? "tw:border-emerald-400 tw:bg-emerald-500/20 tw:text-white"
+                  : "tw:border-white/15 tw:bg-black/40 tw:text-slate-300 hover:tw:text-white"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`tw:relative tw:inline-flex tw:h-5 tw:w-9 tw:shrink-0 tw:items-center tw:rounded-full tw:transition-colors ${
+                  aiRecommendedOnly
+                    ? "tw:bg-[var(--color-museum-emerald)]"
+                    : "tw:bg-[var(--color-museum-elevated)]"
+                }`}
+              >
+                <span
+                  className={`tw:inline-block tw:h-3.5 tw:w-3.5 tw:rounded-full tw:bg-white tw:shadow tw:transition-transform ${
+                    aiRecommendedOnly ? "tw:translate-x-4.5" : "tw:translate-x-1"
+                  }`}
+                />
+              </span>
+              <span>Cartes recommandées uniquement (IA)</span>
+              <span className="tw:rounded-full tw:bg-black/35 tw:px-2 tw:py-0.5 tw:text-[11px] tw:tabular-nums">
+                {aiAdvice.recommendations.length}
+              </span>
+            </button>
+
+            <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+              <span className="tw:rounded-full tw:border tw:border-emerald-400/40 tw:bg-emerald-500/15 tw:px-2.5 tw:py-1 tw:text-[11px] tw:font-bold tw:text-emerald-200">
+                🤖 {aiAdvice.strategyLabel}
+              </span>
+              {aiAdvice.recommendedWager.length > 0 && !disabled && (
+                <button
+                  type="button"
+                  onClick={applyAiWager}
+                  className="btn tw:min-h-8 tw:border tw:border-emerald-300/70 tw:bg-emerald-500 tw:px-3 tw:py-1 tw:text-xs tw:font-extrabold tw:text-slate-950 hover:tw:bg-emerald-400"
+                >
+                  ✨ Miser la sélection IA ({aiAdvice.recommendedPower} ★)
+                </button>
+              )}
+            </div>
+          </div>
+          <p className="tw:mt-2 tw:text-[11px] tw:leading-relaxed tw:text-emerald-100/90">
+            {aiAdvice.explanation}
+          </p>
+        </div>
+      )}
+
       {ownedCards.length === 0 ? (
         <div className="tw:mt-3 tw:rounded-lg tw:border tw:border-dashed tw:border-amber-400/40 tw:bg-amber-500/10 tw:p-4 tw:text-center">
           <p className="tw:text-sm tw:font-semibold tw:text-amber-100">
@@ -107,17 +203,19 @@ export function CardBetSelector({
         </div>
       ) : (
         <div className="tw:mt-3 tw:grid tw:max-h-44 tw:grid-cols-2 tw:gap-2 tw:overflow-y-auto tw:pr-1 sm:tw:grid-cols-3 lg:tw:grid-cols-4">
-          {ownedCards.map((card) => {
+          {displayedCards.map((card) => {
             const owned = collection[card.id] ?? 0;
             const selected = getSelectedCount(card.id);
+            const rec = recommendationById.get(card.id);
             return (
-              <div key={card.id} className="tw:relative">
+              <div key={card.id} className="tw:relative" title={rec?.reason}>
                 <CollectibleCard
                   card={card}
                   copies={owned}
                   selectedCount={selected}
                   compact
                   disabled={disabled}
+                  badgeLabel={rec?.badge}
                   onClick={() => adjustCard(card, selected < owned ? 1 : -owned)}
                 />
                 {selected > 0 && !disabled && (

@@ -11,7 +11,10 @@ export const SITE = {
   name: "Musée des réussites de l'Humanité",
   brand: "Owl Ways Thinking",
   /** URL publique de production (surchargée par VITE_SITE_URL au build). */
-  url: (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, "") || "",
+  url:
+    (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, "") ||
+    "https://dyfairen.github.io/Nuit-de-l-info-2026---Castoradev",
+  repoUrl: "https://github.com/Dyfairen/Nuit-de-l-info-2026---Castoradev",
   lastUpdate: "4 décembre 2026",
   /**
    * Fermeture prévue du prototype : les comptes encore présents seront alors supprimés.
@@ -44,8 +47,11 @@ export const WEB_HOST = {
   name: "GitHub, Inc. (GitHub Pages)",
   address: "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis",
   phone: "+1 877-448-4820",
+  privacyUrl: "https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement",
+  transfers:
+    "Transferts vers les États-Unis encadrés par le Data Privacy Framework UE–États-Unis et les clauses contractuelles types de la Commission européenne.",
   logsRetention:
-    "Selon la politique de conservation de GitHub Pages (journaux HTTP : adresse IP, date, page demandée, navigateur)",
+    "Selon la politique de conservation de GitHub Pages (journaux HTTP : adresse IP, date, page demandée, navigateur) — et 12 mois maximum en mode auto-hébergé Docker",
 } as const;
 
 /** Prestataire de la base de données et de l'authentification (sous-traitant RGPD). */
@@ -54,7 +60,9 @@ export const DATA_PROCESSOR = {
   address: "Gordon House, Barrow Street, Dublin 4, Irlande",
   phone: "+353 1 543 1000",
   parent: "Google LLC, 1600 Amphitheatre Parkway, Mountain View, CA 94043, États-Unis",
-  region: `${TODO_PREFIX} : région Firestore choisie à la création du projet (ex. eur3 - Europe)`,
+  region:
+    (import.meta.env.VITE_FIREBASE_REGION as string | undefined)?.trim() ||
+    "Définie par le projet Firebase cible (Google Cloud, configurable via VITE_FIREBASE_REGION)",
   transfers:
     "Transferts éventuels vers les États-Unis encadrés par le Data Privacy Framework UE–États-Unis (décision d'adéquation du 10 juillet 2023) et par les clauses contractuelles types de la Commission européenne.",
   terms: "https://firebase.google.com/terms/data-processing-terms",
