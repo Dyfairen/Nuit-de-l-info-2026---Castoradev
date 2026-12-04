@@ -24,5 +24,6 @@ dist-ssr
 *.sw?
 
 # Configuration locale (Firebase, API)
+.env
 .env.*
 !.env.example
