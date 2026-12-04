@@ -64,18 +64,18 @@ service cloud.firestore {
     function validPreferencesPayload(userId) {
       return request.resource.data.keys().hasAll([
         'userId',
-        'herryLevel',
+        'henriLevel',
         'hiddenCards',
         'updatedAt'
       ])
       && request.resource.data.keys().hasOnly([
         'userId',
-        'herryLevel',
+        'henriLevel',
         'hiddenCards',
         'updatedAt'
       ])
       && request.resource.data.userId == userId
-      && request.resource.data.herryLevel in ['muet', 'rare', 'normal', 'bavard', 'clippy']
+      && request.resource.data.henriLevel in ['muet', 'rare', 'normal', 'bavard', 'clippy']
       && request.resource.data.hiddenCards is list
       && request.resource.data.hiddenCards.size() <= 15000
       && request.resource.data.updatedAt is int;
@@ -196,7 +196,7 @@ service cloud.firestore {
       allow delete: if isOwner(userId) || isAdmin();
     }
 
-    // 4. Préférences du joueur (`preferences/{uid}`) : réglages de Herry et cartes jetées.
+    // 4. Préférences du joueur (`preferences/{uid}`) : réglages de Henri et cartes jetées.
     match /preferences/{userId} {
       allow read: if isOwner(userId) || isAdmin();
       allow create, update: if (isOwner(userId) || isAdmin()) && validPreferencesPayload(userId);

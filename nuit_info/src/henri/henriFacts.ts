@@ -1,4 +1,4 @@
-// Les « informations » de Herry : 100 % vraies, 0 % utiles… sauf de temps en temps,
+// Les « informations » de Henri : 100 % vraies, 0 % utiles… sauf de temps en temps,
 // où il donne une vraie explication intéressante.
 
 import { RARITIES, RARITY_IDS, type RarityId } from "../data/rarities";
@@ -57,7 +57,7 @@ export const IDLE_FACTS: readonly string[] = [
 /** Messages contextuels quand on arrive sur une page. */
 export const PAGE_FACTS: Record<string, readonly string[]> = {
   "/": [
-    "Hewo ! Je suis Herry, ton assistant. Je suis là pour t'aider (enfin, je suis là).",
+    "Hewo ! Je suis Henri, ton assistant. Je suis là pour t'aider (enfin, je suis là).",
     "Ceci est la page d'accueil. On l'appelle comme ça parce qu'elle t'accueille.",
   ],
   "/gacha": [

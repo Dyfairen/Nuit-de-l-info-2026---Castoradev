@@ -1,11 +1,11 @@
-// Herry le protogène : le « Clippy » du musée. Il apparaît dans un coin de l'écran et donne des
+// Henri le protogène : le « Clippy » du musée. Il apparaît dans un coin de l'écran et donne des
 // informations parfaitement inutiles (et parfois de vraies explications intéressantes).
 // Sa fréquence d'intrusion se règle (muet → mode Clippy) et le choix est enregistré en base
 // (Firestore `preferences/{uid}`, voir src/store/preferencesRepo.ts).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { HERRY_EVENT, type HerryMessage, type HerryMood } from "../herry/herryBus";
+import { HENRI_EVENT, type HenriMessage, type HenriMood } from "../henri/henriBus";
 import {
   CLIPPY_CLOSE_REFUSALS,
   CLIPPY_FACTS,
@@ -15,14 +15,14 @@ import {
   PAGE_FACTS,
   pickFact,
   pickInterestingFact,
-} from "../herry/herryFacts";
+} from "../henri/henriFacts";
 import { PROFILE_UPDATED_EVENT } from "../store/profileRepo";
 import {
-  HERRY_LEVELS,
+  HENRI_LEVELS,
   loadPreferences,
   PREFERENCES_UPDATED_EVENT,
-  setHerryLevel,
-  type HerryLevel,
+  setHenriLevel,
+  type HenriLevel,
   type PlayerPreferences,
 } from "../store/preferencesRepo";
 
@@ -40,10 +40,10 @@ interface LevelConfig {
   clippy: boolean;
 }
 
-const LEVELS: Record<HerryLevel, LevelConfig> = {
+const LEVELS: Record<HenriLevel, LevelConfig> = {
   muet: {
     label: "Muet",
-    description: "Herry se tait complètement. Seules ses oreilles dépassent.",
+    description: "Henri se tait complètement. Seules ses oreilles dépassent.",
     idleMs: null,
     pageMessages: false,
     reactions: "none",
@@ -88,13 +88,13 @@ const LEVELS: Record<HerryLevel, LevelConfig> = {
   },
 };
 
-const MOOD_IMAGES: Record<HerryMood, string> = {
-  hello: "/herry/hello.webp",
-  happy: "/herry/happy.webp",
-  shock: "/herry/shock.webp",
-  sad: "/herry/grumpy.webp",
-  blep: "/herry/blep.webp",
-  peek: "/herry/peek.webp",
+const MOOD_IMAGES: Record<HenriMood, string> = {
+  hello: "/henri/hello.webp",
+  happy: "/henri/happy.webp",
+  shock: "/henri/shock.webp",
+  sad: "/henri/grumpy.webp",
+  blep: "/henri/blep.webp",
+  peek: "/henri/peek.webp",
 };
 
 type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
@@ -107,21 +107,30 @@ const CORNER_CLASSES: Record<Corner, string> = {
   "top-left": "tw:top-[calc(var(--header-height)+0.75rem)] tw:left-3 tw:flex-row-reverse tw:items-start",
 };
 
+/** Durée de l'animation de sortie de la bulle (doit correspondre à .henri-bubble-out dans index.css). */
+const BUBBLE_EXIT_MS = 220;
+
+/** Expressions empilées dans l'avatar pour un fondu enchaîné sans clignotement. */
+const AVATAR_MOODS: HenriMood[] = ["hello", "happy", "shock", "sad", "blep"];
+
 /** Intervalle minimal entre deux commentaires de clic en mode Clippy. */
 const CLIPPY_CLICK_THROTTLE_MS = 6_000;
 
 type Panel = "message" | "settings" | null;
 
-export default function Herry() {
+export default function Henri() {
   const location = useLocation();
-  const [level, setLevel] = useState<HerryLevel | null>(null);
-  const [message, setMessage] = useState<HerryMessage | null>(null);
+  const [level, setLevel] = useState<HenriLevel | null>(null);
+  const [message, setMessage] = useState<HenriMessage | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [corner, setCorner] = useState<Corner>("bottom-right");
   const [saving, setSaving] = useState(false);
+  /** Bulle en train de disparaître (animation de sortie avant démontage). */
+  const [leaving, setLeaving] = useState(false);
 
   const closeTimerRef = useRef<number | null>(null);
-  const levelRef = useRef<HerryLevel | null>(null);
+  const leaveTimerRef = useRef<number | null>(null);
+  const levelRef = useRef<HenriLevel | null>(null);
   const panelRef = useRef<Panel>(null);
   const greetedRef = useRef(false);
   const refusalsRef = useRef(0);
@@ -143,9 +152,31 @@ export default function Herry() {
     }
   };
 
+  const clearLeaveTimer = () => {
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+  };
+
+  /** Ferme la bulle en douceur : animation de sortie, puis démontage. */
+  const closeBubble = useCallback((onlyIfMessage = false) => {
+    if (onlyIfMessage && panelRef.current !== "message") return;
+    clearLeaveTimer();
+    setLeaving(true);
+    leaveTimerRef.current = window.setTimeout(() => {
+      leaveTimerRef.current = null;
+      setLeaving(false);
+      setMessage(null);
+      setPanel(null);
+    }, BUBBLE_EXIT_MS);
+  }, []);
+
   /** Affiche un message (sans filtrage : le filtrage se fait en amont). */
-  const show = useCallback((next: HerryMessage, autoCloseMs: number | null = null) => {
+  const show = useCallback((next: HenriMessage, autoCloseMs: number | null = null) => {
     clearCloseTimer();
+    clearLeaveTimer();
+    setLeaving(false);
     setMessage(next);
     setPanel("message");
     const lvl = levelRef.current;
@@ -154,16 +185,13 @@ export default function Herry() {
       setCorner(CORNERS[Math.floor(Math.random() * CORNERS.length)]);
     }
     if (autoCloseMs !== null) {
-      closeTimerRef.current = window.setTimeout(() => {
-        setMessage(null);
-        setPanel((p) => (p === "message" ? null : p));
-      }, autoCloseMs);
+      closeTimerRef.current = window.setTimeout(() => closeBubble(true), autoCloseMs);
     }
-  }, []);
+  }, [closeBubble]);
 
   /** Applique les règles du niveau d'intrusion avant d'afficher un message. */
   const maybeShow = useCallback(
-    (msg: HerryMessage) => {
+    (msg: HenriMessage) => {
       const lvl = levelRef.current;
       if (!lvl || panelRef.current === "settings") return;
       const cfg = LEVELS[lvl];
@@ -180,12 +208,12 @@ export default function Herry() {
     let active = true;
     const load = async () => {
       const prefs = await loadPreferences();
-      if (active) setLevel(prefs.herryLevel);
+      if (active) setLevel(prefs.henriLevel);
     };
     void load();
     const onPrefs = (e: Event) => {
       const detail = (e as CustomEvent<PlayerPreferences>).detail;
-      if (detail) setLevel(detail.herryLevel);
+      if (detail) setLevel(detail.henriLevel);
     };
     const onProfile = () => void load();
     window.addEventListener(PREFERENCES_UPDATED_EVENT, onPrefs);
@@ -200,13 +228,14 @@ export default function Herry() {
   // Messages envoyés par les pages (tirages, casino…)
   useEffect(() => {
     const onSay = (e: Event) => {
-      const detail = (e as CustomEvent<HerryMessage>).detail;
+      const detail = (e as CustomEvent<HenriMessage>).detail;
       if (detail) maybeShow(detail);
     };
-    window.addEventListener(HERRY_EVENT, onSay);
+    window.addEventListener(HENRI_EVENT, onSay);
     return () => {
-      window.removeEventListener(HERRY_EVENT, onSay);
+      window.removeEventListener(HENRI_EVENT, onSay);
       clearCloseTimer();
+      clearLeaveTimer();
     };
   }, [maybeShow]);
 
@@ -218,7 +247,7 @@ export default function Herry() {
         if (level === "muet") return;
         greetedRef.current = true;
         show(
-          { kind: "page", mood: "hello", text: "Hewo ! Je suis Herry le protogène, ton assistant. Je suis là pour t'aider (enfin, surtout pour être là)." },
+          { kind: "page", mood: "hello", text: "Hewo ! Je suis Henri le protogène, ton assistant. Je suis là pour t'aider (enfin, surtout pour être là)." },
           LEVELS[level].autoCloseMs,
         );
         return;
@@ -254,7 +283,7 @@ export default function Herry() {
     if (!config?.clippy) return;
     const onClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement | null)?.closest("button, a");
-      if (!target || target.closest("[data-herry]") || panelRef.current === "settings") return;
+      if (!target || target.closest("[data-henri]") || panelRef.current === "settings") return;
       const now = Date.now();
       if (now - lastClippyClickRef.current < CLIPPY_CLICK_THROTTLE_MS || Math.random() > 0.6) return;
       lastClippyClickRef.current = now;
@@ -263,7 +292,7 @@ export default function Herry() {
     };
     const onFocus = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
-      if (!target || panelRef.current === "settings" || target.closest("[data-herry]") || !target.matches("input:not([type=checkbox]):not([type=radio]), textarea")) return;
+      if (!target || panelRef.current === "settings" || target.closest("[data-henri]") || !target.matches("input:not([type=checkbox]):not([type=radio]), textarea")) return;
       show({ kind: "idle", mood: "hello", text: CLIPPY_TYPING_MESSAGE });
     };
     document.addEventListener("click", onClick, true);
@@ -283,9 +312,7 @@ export default function Herry() {
     }
     refusalsRef.current = 0;
     clearCloseTimer();
-    setMessage(null);
-    setPanel(null);
-    if (!config?.clippy) setCorner("bottom-right");
+    closeBubble();
   };
 
   const anotherFact = () => {
@@ -298,10 +325,12 @@ export default function Herry() {
 
   const openSettings = () => {
     clearCloseTimer();
+    clearLeaveTimer();
+    setLeaving(false);
     setPanel("settings");
   };
 
-  const chooseLevel = async (next: HerryLevel) => {
+  const chooseLevel = async (next: HenriLevel) => {
     if (saving) return;
     const previous = level;
     setSaving(true);
@@ -309,7 +338,7 @@ export default function Herry() {
     levelRef.current = next;
     refusalsRef.current = 0;
     try {
-      await setHerryLevel(next);
+      await setHenriLevel(next);
     } finally {
       setSaving(false);
     }
@@ -330,16 +359,16 @@ export default function Herry() {
   // Préférences pas encore chargées : on n'affiche rien (pas de flash pour les joueurs qui l'ont fait taire).
   if (!level || !config) return null;
 
-  // Herry au repos (muet, ou rien à dire en mode discret) : seul le bout des oreilles dépasse.
+  // Henri au repos (muet, ou rien à dire en mode discret) : seul le bout des oreilles dépasse.
   if (panel === null && (level === "muet" || level === "rare")) {
     return (
       <button
         type="button"
-        data-herry
+        data-henri
         onClick={openSettings}
-        className="herry-peek tw:fixed tw:bottom-0 tw:right-4 tw:z-40 tw:h-14 tw:w-20 tw:cursor-pointer tw:overflow-hidden tw:border-0 tw:bg-transparent tw:p-0"
-        aria-label="Herry le protogène est au repos : ouvrir ses réglages"
-        title="Herry (réglages)"
+        className="henri-peek tw:fixed tw:bottom-0 tw:right-4 tw:z-40 tw:h-14 tw:w-20 tw:cursor-pointer tw:overflow-hidden tw:border-0 tw:bg-transparent tw:p-0"
+        aria-label="Henri le protogène est au repos : ouvrir ses réglages"
+        title="Henri (réglages)"
       >
         <img src={MOOD_IMAGES.peek} alt="" className="tw:h-20 tw:w-20 tw:object-cover tw:object-top" />
       </button>
@@ -348,32 +377,33 @@ export default function Herry() {
 
   const isTop = corner.startsWith("top");
   const isLeft = corner.endsWith("left");
-  const mood: HerryMood = panel === "settings" ? "hello" : (message?.mood ?? "blep");
+  const mood: HenriMood = panel === "settings" ? "hello" : (message?.mood ?? "blep");
 
   return (
     <aside
-      data-herry
-      aria-label="Herry le protogène, assistant du musée"
-      className={`tw:pointer-events-none tw:fixed tw:z-40 tw:flex tw:max-w-[calc(100vw-1.5rem)] tw:gap-2 ${CORNER_CLASSES[corner]}`}
+      key={corner}
+      data-henri
+      aria-label="Henri le protogène, assistant du musée"
+      className={`henri-enter tw:pointer-events-none tw:fixed tw:z-40 tw:flex tw:max-w-[calc(100vw-1.5rem)] tw:gap-2 ${CORNER_CLASSES[corner]}`}
     >
       {panel !== null && (
         <div
           key={panel === "message" ? message?.text : "settings"}
-          className={`herry-bubble tw:pointer-events-auto tw:relative tw:w-80 tw:max-w-[calc(100vw-9rem)] tw:rounded-2xl tw:border-2 tw:border-black tw:bg-[#fffbe6] tw:p-3.5 tw:text-sm tw:text-slate-900 tw:shadow-[4px_4px_0_#000] ${
+          className={`henri-bubble ${leaving ? "henri-bubble-out" : ""} tw:pointer-events-auto tw:relative tw:w-80 tw:max-w-[calc(100vw-9rem)] tw:rounded-2xl tw:border-2 tw:border-black tw:bg-[#fffbe6] tw:p-3.5 tw:text-sm tw:text-slate-900 tw:shadow-[4px_4px_0_#000] ${
             isTop ? "tw:mt-10" : "tw:mb-10"
           }`}
           style={{ transformOrigin: `${isTop ? "top" : "bottom"} ${isLeft ? "left" : "right"}` }}
         >
           <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
             <p className="tw:m-0 tw:text-[11px] tw:font-extrabold tw:uppercase tw:tracking-wider tw:text-orange-600">
-              {panel === "settings" ? "Réglages de Herry" : "Herry dit :"}
+              {panel === "settings" ? "Réglages de Henri" : "Henri dit :"}
             </p>
             {panel === "message" && (
               <button
                 type="button"
                 onClick={openSettings}
                 className="tw:cursor-pointer tw:rounded-md tw:border tw:border-black/30 tw:bg-white tw:px-1.5 tw:py-0.5 tw:text-xs tw:text-black tw:hover:bg-slate-100"
-                aria-label="Régler la fréquence d'intervention de Herry"
+                aria-label="Régler la fréquence d'intervention de Henri"
                 title="Réglages"
               >
                 ⚙️
@@ -392,7 +422,7 @@ export default function Herry() {
                   onClick={dismiss}
                   className="tw:cursor-pointer tw:rounded-md tw:border tw:border-black tw:bg-yellow-300 tw:px-2.5 tw:py-1 tw:text-xs tw:font-bold tw:text-black tw:hover:bg-yellow-200"
                 >
-                  Merci Herry !
+                  Merci Henri !
                 </button>
                 <button
                   type="button"
@@ -415,10 +445,10 @@ export default function Herry() {
           {panel === "settings" && (
             <fieldset className="tw:mt-2 tw:mb-0 tw:border-0 tw:p-0">
               <legend className="tw:mb-2 tw:text-xs tw:text-slate-700">
-                À quelle fréquence Herry peut-il intervenir ? Ton choix est enregistré dans ton profil.
+                À quelle fréquence Henri peut-il intervenir ? Ton choix est enregistré dans ton profil.
               </legend>
               <div className="tw:space-y-1.5">
-                {HERRY_LEVELS.map((id) => (
+                {HENRI_LEVELS.map((id) => (
                   <label
                     key={id}
                     className={`tw:flex tw:cursor-pointer tw:items-start tw:gap-2 tw:rounded-lg tw:border tw:p-2 ${
@@ -427,7 +457,7 @@ export default function Herry() {
                   >
                     <input
                       type="radio"
-                      name="herry-level"
+                      name="henri-level"
                       value={id}
                       checked={level === id}
                       disabled={saving}
@@ -443,7 +473,7 @@ export default function Herry() {
               </div>
               <button
                 type="button"
-                onClick={() => setPanel(null)}
+                onClick={() => closeBubble()}
                 className="tw:mt-3 tw:cursor-pointer tw:rounded-md tw:border tw:border-black tw:bg-yellow-300 tw:px-2.5 tw:py-1 tw:text-xs tw:font-bold tw:text-black tw:hover:bg-yellow-200"
               >
                 Fermer
@@ -451,7 +481,7 @@ export default function Herry() {
             </fieldset>
           )}
 
-          {/* Pointe de la bulle vers Herry */}
+          {/* Pointe de la bulle vers Henri */}
           <span
             aria-hidden="true"
             className={`tw:absolute tw:h-5 tw:w-5 tw:rotate-45 tw:border-black tw:bg-[#fffbe6] ${isTop ? "tw:top-5" : "tw:bottom-5"} ${
@@ -464,13 +494,25 @@ export default function Herry() {
       <button
         type="button"
         onClick={() => (panel === null ? anotherFact() : dismiss())}
-        className={`herry-avatar tw:pointer-events-auto tw:h-24 tw:w-24 tw:shrink-0 tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:p-0 tw:sm:h-28 tw:sm:w-28 ${
-          config.clippy ? "herry-clippy" : ""
+        className={`henri-avatar tw:pointer-events-auto tw:h-24 tw:w-24 tw:shrink-0 tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:p-0 tw:sm:h-28 tw:sm:w-28 ${
+          config.clippy ? "henri-clippy" : ""
         }`}
-        aria-label={panel === null ? "Demander un fait à Herry" : "Fermer la bulle de Herry"}
-        title="Herry le protogène"
+        aria-label={panel === null ? "Demander un fait à Henri" : "Fermer la bulle de Henri"}
+        title="Henri le protogène"
       >
-        <img src={MOOD_IMAGES[mood]} alt="" className="tw:h-full tw:w-full tw:object-contain tw:drop-shadow-[0_6px_12px_rgba(0,0,0,0.5)]" />
+        <span className="henri-float tw:relative tw:block tw:h-full tw:w-full">
+          {AVATAR_MOODS.map((m) => (
+            <img
+              key={m}
+              src={MOOD_IMAGES[m]}
+              alt=""
+              decoding="async"
+              className={`henri-face tw:absolute tw:inset-0 tw:h-full tw:w-full tw:object-contain tw:drop-shadow-[0_6px_12px_rgba(0,0,0,0.5)] ${
+                m === mood ? "henri-face-active" : ""
+              }`}
+            />
+          ))}
+        </span>
       </button>
     </aside>
   );

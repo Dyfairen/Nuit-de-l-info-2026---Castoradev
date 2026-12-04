@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
 import MuseumCard from "../components/MuseumCard";
-import { herryReactToCards } from "../herry/herryBus";
+import { henriReactToCards } from "../henri/henriBus";
 import { unhideCards } from "../store/preferencesRepo";
 import { CARDS } from "../data/cards";
 import { RARITIES } from "../data/rarities";
@@ -152,10 +152,10 @@ export default function Gacha() {
     }
   };
 
-  // Herry commente le tirage dès que les cartes sont révélées (fanfare si légendaire).
+  // Henri commente le tirage dès que les cartes sont révélées (fanfare si légendaire).
   useEffect(() => {
     if (phase === "revealed" && lastOutcome) {
-      herryReactToCards(lastOutcome.cards.map((entry) => entry.card));
+      henriReactToCards(lastOutcome.cards.map((entry) => entry.card));
     }
   }, [phase, lastOutcome]);
 

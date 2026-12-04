@@ -18,7 +18,7 @@ import {
 } from "../store/profile";
 import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
 import { hideCard, loadPreferences, PREFERENCES_UPDATED_EVENT, unhideCards, type PlayerPreferences } from "../store/preferencesRepo";
-import { herrySay } from "../herry/herryBus";
+import { henriSay } from "../henri/henriBus";
 
 type OwnershipFilter = "all" | "owned" | "missing" | "duplicates";
 type SortOption = "catalog" | "rarity-desc" | "rarity-asc" | "copies-desc" | "year-desc";
@@ -234,7 +234,7 @@ export default function Collection() {
       setSelectedCard(null);
       setConfirmThrowAway(false);
       setFeedback(`« ${card.nom} » a été jetée et a disparu de votre album. Elle réapparaîtra si vous la tirez à nouveau.`);
-      herrySay({
+      henriSay({
         kind: "reaction",
         mood: "sad",
         text: `Adieu « ${card.nom} »… Savais-tu qu'une carte jetée n'est plus dans ta collection ? Parce que tu l'as jetée.`,

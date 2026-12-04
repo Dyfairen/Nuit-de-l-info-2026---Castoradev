@@ -665,7 +665,7 @@ export async function deleteProfile(id: string, options: DeleteProfileOptions = 
       batch.delete(doc(db, FIRESTORE_COLLECTIONS.users, id));
       batch.delete(doc(db, FIRESTORE_COLLECTIONS.collections, id));
       batch.delete(doc(db, LEGACY_PROFILES_COLLECTION, id));
-      // Préférences (réglages de Herry, cartes jetées) : voir src/store/preferencesRepo.ts
+      // Préférences (réglages de Henri, cartes jetées) : voir src/store/preferencesRepo.ts
       batch.delete(doc(db, "preferences", id));
       await batch.commit();
     }

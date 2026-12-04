@@ -1,5 +1,5 @@
 // Préférences du joueur, persistées dans Firestore (`preferences/{uid}`) avec un cache localStorage :
-// - `herryLevel` : fréquence d'intrusion de Herry le protogène (de « muet » à « clippy ») ;
+// - `henriLevel` : fréquence d'intrusion de Henri le protogène (de « muet » à « clippy ») ;
 // - `hiddenCards` : cartes dont le joueur s'est débarrassé. Elles disparaissent de l'album
 //   jusqu'à ce qu'il les obtienne à nouveau (gacha ou casino).
 
@@ -10,11 +10,11 @@ import { getCurrentProfile } from "./profileRepo";
 export const PREFERENCES_COLLECTION = "preferences";
 export const PREFERENCES_UPDATED_EVENT = "castordevs:preferences-updated";
 
-export const HERRY_LEVELS = ["muet", "rare", "normal", "bavard", "clippy"] as const;
-export type HerryLevel = (typeof HERRY_LEVELS)[number];
+export const HENRI_LEVELS = ["muet", "rare", "normal", "bavard", "clippy"] as const;
+export type HenriLevel = (typeof HENRI_LEVELS)[number];
 
 export interface PlayerPreferences {
-  herryLevel: HerryLevel;
+  henriLevel: HenriLevel;
   /** Ids des cartes jetées (masquées de l'album tant qu'elles ne sont pas ré-obtenues). */
   hiddenCards: string[];
 }
@@ -24,23 +24,23 @@ export interface FirestorePreferencesDoc extends PlayerPreferences {
   updatedAt: number;
 }
 
-export const DEFAULT_PREFERENCES: PlayerPreferences = { herryLevel: "normal", hiddenCards: [] };
+export const DEFAULT_PREFERENCES: PlayerPreferences = { henriLevel: "normal", hiddenCards: [] };
 
 export const PREFERENCES_LOCAL_KEY_PREFIX = "castordevs:v1:preferences:";
 const GUEST_ID = "invite";
 
-function isHerryLevel(value: unknown): value is HerryLevel {
-  return typeof value === "string" && (HERRY_LEVELS as readonly string[]).includes(value);
+function isHenriLevel(value: unknown): value is HenriLevel {
+  return typeof value === "string" && (HENRI_LEVELS as readonly string[]).includes(value);
 }
 
 function parsePreferences(value: unknown): PlayerPreferences | null {
   if (typeof value !== "object" || value === null) return null;
   const raw = value as Record<string, unknown>;
-  if (!isHerryLevel(raw.herryLevel)) return null;
+  if (!isHenriLevel(raw.henriLevel)) return null;
   const hiddenCards = Array.isArray(raw.hiddenCards)
     ? raw.hiddenCards.filter((id): id is string => typeof id === "string")
     : [];
-  return { herryLevel: raw.herryLevel, hiddenCards: [...new Set(hiddenCards)] };
+  return { henriLevel: raw.henriLevel, hiddenCards: [...new Set(hiddenCards)] };
 }
 
 function readLocal(userId: string): PlayerPreferences | null {
@@ -115,8 +115,8 @@ async function savePreferences(update: (current: PlayerPreferences) => PlayerPre
   return next;
 }
 
-export function setHerryLevel(herryLevel: HerryLevel): Promise<PlayerPreferences> {
-  return savePreferences((p) => ({ ...p, herryLevel }));
+export function setHenriLevel(henriLevel: HenriLevel): Promise<PlayerPreferences> {
+  return savePreferences((p) => ({ ...p, henriLevel }));
 }
 
 /** Masque une carte jetée de l'album. */
