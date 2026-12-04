@@ -263,6 +263,7 @@ export default function SignUp() {
             <label className="tw:flex tw:items-start tw:gap-2.5 tw:text-sm tw:cursor-pointer">
               <input
                 id="signup-consent"
+                data-henri-target="signup-consent"
                 type="checkbox"
                 className="form-checkbox"
                 checked={consent}

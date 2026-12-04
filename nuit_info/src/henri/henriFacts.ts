@@ -121,9 +121,9 @@ export function cardInterestingFact(card: Card): string {
   return `Et pour une fois, un vrai fait intéressant : « ${card.nom} » (${card.annee}${origine}). ${card.description}`;
 }
 
-// ——— Mode Clippy (insupportable, par choix) ———
+// ——— Henri survolté (insupportable, par choix) ———
 
-export const CLIPPY_FACTS: readonly string[] = [
+export const SURVOLTE_FACTS: readonly string[] = [
   "Il semble que tu essaies de collectionner des cartes. Veux-tu de l'aide ?",
   "Il semble que tu lises cette page. Veux-tu que je la lise avec toi ?",
   "Tu n'as rien fait depuis quelques secondes. Tout va bien ? Veux-tu de l'aide ?",
@@ -132,13 +132,13 @@ export const CLIPPY_FACTS: readonly string[] = [
   "Il semble que tu essaies de m'ignorer. Veux-tu de l'aide pour m'ignorer ?",
 ];
 
-export function clippyClickMessage(label: string): string {
+export function survolteClickMessage(label: string): string {
   return `On dirait que tu essaies de cliquer sur « ${label} ». Veux-tu de l'aide pour cliquer ?`;
 }
 
-export const CLIPPY_TYPING_MESSAGE = "Il semble que tu écrives une lettre. Veux-tu de l'aide ?";
+export const SURVOLTE_TYPING_MESSAGE = "Il semble que tu écrives une lettre. Veux-tu de l'aide ?";
 
-export const CLIPPY_CLOSE_REFUSALS: readonly string[] = [
+export const SURVOLTE_CLOSE_REFUSALS: readonly string[] = [
   "Tu es sûr de vouloir que je parte ? Je peux encore t'aider !",
   "Attends ! J'ai encore un fait inutile pour toi !",
   "Bon… d'accord. Mais je reviens vite.",

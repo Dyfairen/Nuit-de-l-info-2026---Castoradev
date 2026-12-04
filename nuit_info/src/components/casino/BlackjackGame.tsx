@@ -386,6 +386,7 @@ export function BlackjackGame({
               type="button"
               onClick={handleDeal}
               disabled={totalBet === 0}
+              data-henri-help="Sélectionne d'abord des cartes à miser juste en dessous, puis clique sur « Distribuer les cartes »."
               className="btn tw:border-2 tw:border-amber-300 tw:bg-amber-500 tw:font-black tw:text-slate-950 hover:tw:bg-amber-400"
             >
               {totalBet === 0 ? "Sélectionnez des cartes à miser" : "Distribuer les cartes"}

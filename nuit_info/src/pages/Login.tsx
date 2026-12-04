@@ -172,7 +172,7 @@ export default function Login() {
                 <label htmlFor="login-password" className="form-label">
                   Mot de passe
                 </label>
-                <button type="button" onClick={() => switchMode("reset")} className="form-link tw:text-xs tw:bg-transparent tw:border-0 tw:p-0 tw:cursor-pointer">
+                <button type="button" data-henri-target="login-forgot" onClick={() => switchMode("reset")} className="form-link tw:text-xs tw:bg-transparent tw:border-0 tw:p-0 tw:cursor-pointer">
                   Mot de passe oublié ?
                 </button>
               </div>

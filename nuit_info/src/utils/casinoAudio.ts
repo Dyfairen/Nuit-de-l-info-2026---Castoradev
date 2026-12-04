@@ -74,6 +74,51 @@ class CasinoAudioEngine {
     });
   }
 
+  /** Bruit de déchirure du sachet de booster (bruit blanc filtré qui balaie les aigus). */
+  public playTear(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const duration = 0.38;
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      // Grésillement irrégulier, comme du papier aluminium qu'on déchire
+      data[i] = (Math.random() * 2 - 1) * (Math.random() < 0.35 ? 1 : 0.35);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = 0.9;
+    const now = ctx.currentTime;
+    filter.frequency.setValueAtTime(1200, now);
+    filter.frequency.exponentialRampToValueAtTime(5200, now + duration);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(now);
+    source.stop(now + duration + 0.02);
+  }
+
+  /** Carte qui glisse hors du booster. */
+  public playCardSlide(): void {
+    this.tone(520, 0.05, "triangle", 0.035);
+    this.tone(760, 0.05, "triangle", 0.03, 0.04);
+  }
+
+  /** Carte retournée : plus la rareté est élevée (1 à 5), plus le carillon est aigu et riche. */
+  public playCardFlip(rarityLevel: number): void {
+    this.tone(300, 0.05, "sine", 0.05);
+    const base = 440 * 2 ** ((rarityLevel - 1) / 4);
+    this.tone(base, 0.18, "triangle", 0.06, 0.05);
+    if (rarityLevel >= 3) this.tone(base * 1.25, 0.2, "triangle", 0.05, 0.11);
+    if (rarityLevel >= 4) this.tone(base * 1.5, 0.28, "triangle", 0.05, 0.17);
+  }
+
   /** Fanfare « légendaire » : arpège montant de cuivres + accord final scintillant. */
   public playLegendary(): void {
     const fanfare: [freq: number, delay: number, dur: number][] = [

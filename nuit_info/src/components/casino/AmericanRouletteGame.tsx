@@ -276,6 +276,7 @@ export function AmericanRouletteGame({
               type="button"
               onClick={handleSpin}
               disabled={spinning || effectiveBet <= 0}
+              data-henri-help="Choisis d'abord une mise en coins juste en dessous. Plus de coins ? Défausse tes doublons dans ta Collection pour en gagner."
               className="btn tw:mt-2 tw:w-full tw:border-2 tw:border-amber-300 tw:bg-amber-500 tw:font-black tw:text-slate-950 hover:tw:bg-amber-400"
             >
               {spinning

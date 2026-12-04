@@ -227,6 +227,7 @@ export function SlotMachineGame({
               type="button"
               onClick={handleSpin}
               disabled={spinning || effectiveBet <= 0}
+              data-henri-help="Choisis d'abord une mise en coins juste en dessous. Plus de coins ? Défausse tes doublons dans ta Collection pour en gagner."
               className="btn tw:min-w-44 tw:border-2 tw:border-amber-300 tw:bg-gradient-to-r tw:from-amber-500 tw:to-yellow-400 tw:text-slate-950 tw:font-black tw:shadow-lg hover:tw:from-amber-400 hover:tw:to-yellow-300"
             >
               {spinning
@@ -243,6 +244,7 @@ export function SlotMachineGame({
           type="button"
           onClick={handleSpin}
           disabled={spinning || effectiveBet <= 0}
+          data-henri-help="Choisis d'abord une mise en coins juste en dessous. Plus de coins ? Défausse tes doublons dans ta Collection pour en gagner."
           title="Tirer le levier pour lancer"
           aria-label="Tirer le levier de la machine à sous"
           className="tw:hidden sm:tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-1 tw:rounded-xl tw:border tw:border-amber-400/30 tw:bg-black/40 tw:p-2.5 disabled:tw:opacity-45"

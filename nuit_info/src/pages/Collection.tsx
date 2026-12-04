@@ -446,6 +446,7 @@ export default function Collection() {
               </label>
               <input
                 id="collection-search"
+                data-henri-target="collection-search"
                 type="search"
                 value={search}
                 onChange={(e) => {

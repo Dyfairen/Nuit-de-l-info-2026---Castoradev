@@ -162,23 +162,40 @@ export default function Casino() {
     [],
   );
 
+  /**
+   * Packs gratuits (deck de départ, pack de secours) : accordés uniquement si le deck est vide
+   * au moment de la transaction, pour empêcher les réclamations multiples (double clic, plusieurs onglets).
+   */
+  const claimFreePack = useCallback(
+    async (pack: Readonly<Record<string, number>>) => {
+      const current = profileRef.current;
+      if (!current) {
+        if (totalCardsInCollection(guestCollection) > 0) return;
+        setGuestCollection({ ...pack });
+        casinoAudio.playWin(false);
+        return;
+      }
+      const { profile: saved, result: granted } = await runProfileTransaction(current, (latest) => {
+        if (totalCardsInCollection(latest.collection) > 0) {
+          return { profile: latest, result: false };
+        }
+        return { profile: { ...latest, collection: { ...pack } }, result: true };
+      });
+      profileRef.current = saved;
+      setProfile(saved);
+      window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
+      if (granted) casinoAudio.playWin(false);
+    },
+    [guestCollection],
+  );
+
   const handleClaimStarter = useCallback(() => {
-    const merged: Record<string, number> = { ...activeCollection };
-    for (const [id, count] of Object.entries(STARTER_DECK_COLLECTION)) {
-      merged[id] = (merged[id] ?? 0) + count;
-    }
-    casinoAudio.playWin(false);
-    void handleUpdateCollection(merged);
-  }, [activeCollection, handleUpdateCollection]);
+    void claimFreePack(STARTER_DECK_COLLECTION);
+  }, [claimFreePack]);
 
   const handleClaimRescue = useCallback(() => {
-    const merged: Record<string, number> = { ...activeCollection };
-    for (const [id, count] of Object.entries(RESCUE_PACK)) {
-      merged[id] = (merged[id] ?? 0) + count;
-    }
-    casinoAudio.playWin(false);
-    void handleUpdateCollection(merged);
-  }, [activeCollection, handleUpdateCollection]);
+    void claimFreePack(RESCUE_PACK);
+  }, [claimFreePack]);
 
   const toggleAudio = () => {
     const next = !muted;
@@ -243,7 +260,10 @@ export default function Casino() {
 
         {/* HUD Supérieur (Navigation rapide + Son + Solde coins) */}
         <div className="tw:pointer-events-none tw:relative tw:z-20 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:p-3 sm:tw:p-4">
-          <div className="tw:pointer-events-auto tw:flex tw:flex-wrap tw:items-center tw:gap-1.5 tw:rounded-2xl tw:border tw:border-amber-500/35 tw:bg-slate-950/85 tw:p-1.5 tw:backdrop-blur-md">
+          <div
+            data-henri-target="casino-nav"
+            className="tw:pointer-events-auto tw:flex tw:flex-wrap tw:items-center tw:gap-1.5 tw:rounded-2xl tw:border tw:border-amber-500/35 tw:bg-slate-950/85 tw:p-1.5 tw:backdrop-blur-md"
+          >
             <button
               type="button"
               onClick={() => handleTeleport("overview")}

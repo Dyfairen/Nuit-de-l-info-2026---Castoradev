@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
+import BoosterOpening from "../components/BoosterOpening";
 import MuseumCard from "../components/MuseumCard";
 import { henriReactToCards } from "../henri/henriBus";
 import { unhideCards } from "../store/preferencesRepo";
 import { CARDS } from "../data/cards";
-import { RARITIES } from "../data/rarities";
 import {
   executeFreeGachaPull,
   formatCooldown,
@@ -25,7 +25,6 @@ import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "..
 
 type RevealPhase = "idle" | "opening" | "revealed";
 
-const REVEAL_DURATION_MS = 850;
 
 export default function Gacha() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -37,15 +36,6 @@ export default function Gacha() {
   const [lastOutcome, setLastOutcome] = useState<GachaPullOutcome | null>(null);
   const [pullError, setPullError] = useState<string | null>(null);
   const [isSavingPull, setIsSavingPull] = useState(false);
-
-  const revealTimerRef = useRef<number | null>(null);
-
-  const clearRevealTimer = () => {
-    if (revealTimerRef.current !== null) {
-      window.clearTimeout(revealTimerRef.current);
-      revealTimerRef.current = null;
-    }
-  };
 
   useEffect(() => {
     let active = true;
@@ -70,7 +60,6 @@ export default function Gacha() {
 
     return () => {
       active = false;
-      clearRevealTimer();
       window.removeEventListener("storage", handleSync);
       window.removeEventListener(PROFILE_UPDATED_EVENT, handleSync);
     };
@@ -133,16 +122,8 @@ export default function Gacha() {
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      clearRevealTimer();
-      if (prefersReducedMotion) {
-        setPhase("revealed");
-      } else {
-        setPhase("opening");
-        revealTimerRef.current = window.setTimeout(() => {
-          setPhase("revealed");
-          revealTimerRef.current = null;
-        }, REVEAL_DURATION_MS);
-      }
+      // Le tirage est déjà enregistré : le booster n'est qu'une mise en scène (ignorée si animations réduites).
+      setPhase(prefersReducedMotion ? "revealed" : "opening");
     } catch (error) {
       setPullError(
         error instanceof Error ? error.message : "Une erreur est survenue lors du tirage.",
@@ -159,8 +140,7 @@ export default function Gacha() {
     }
   }, [phase, lastOutcome]);
 
-  const handleSkipAnimation = () => {
-    clearRevealTimer();
+  const handleBoosterComplete = () => {
     if (lastOutcome) {
       setPhase("revealed");
     }
@@ -255,14 +235,6 @@ export default function Gacha() {
 
   const canDrawNow = availablePulls > 0 && !isSavingPull && phase !== "opening";
 
-  const highestRarityColor = lastOutcome
-    ? lastOutcome.cards.reduce((best, entry) => {
-        const currentOrder = RARITIES[entry.card.rarete].ordre;
-        const bestOrder = RARITIES[best.card.rarete].ordre;
-        return currentOrder > bestOrder ? entry : best;
-      }, lastOutcome.cards[0]).card.rarete
-    : null;
-  const openingRarityColor = highestRarityColor ? RARITIES[highestRarityColor].couleur : "#38bdf8";
 
   return (
     <>
@@ -389,33 +361,10 @@ export default function Gacha() {
                 </p>
               )}
 
-              {/* Phase 1 : Ouverture animée du pack */}
-              {phase === "opening" && (
-                <div className="tw:flex tw:min-h-[24rem] tw:flex-col tw:items-center tw:justify-center tw:gap-6 tw:text-center">
-                  <div
-                    className="museum-pack-opening tw:relative tw:flex tw:h-64 tw:w-48 tw:flex-col tw:items-center tw:justify-center tw:rounded-2xl tw:border-2 tw:bg-[var(--color-museum-elevated)] tw:p-5"
-                    style={{
-                      borderColor: openingRarityColor,
-                      boxShadow: `0 0 48px -6px ${openingRarityColor}`,
-                    }}
-                    aria-hidden="true"
-                  >
-                    <span className="tw:text-5xl">🏛️</span>
-                    <span className="tw:mt-3 tw:text-xs tw:font-extrabold tw:uppercase tw:tracking-widest tw:text-white">
-                      Pack du Musée
-                    </span>
-                    <span className="tw:mt-1 tw:text-[11px] tw:text-[var(--color-museum-muted)]">
-                      Décachetage de {GACHA_CARDS_PER_PULL} cartes…
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleSkipAnimation}
-                    className="btn btn-secondary tw:text-xs"
-                  >
-                    Passer l&apos;animation
-                  </button>
+              {/* Phase 1 : Ouverture du booster (sachet scellé → déchirure → cartes une par une) */}
+              {phase === "opening" && lastOutcome && (
+                <div className="tw:flex tw:min-h-[24rem] tw:flex-col tw:items-center tw:justify-center tw:py-2 tw:text-center">
+                  <BoosterOpening entries={lastOutcome.cards} onComplete={handleBoosterComplete} />
                 </div>
               )}
 
@@ -455,6 +404,7 @@ export default function Gacha() {
                         type="button"
                         onClick={() => void handlePull()}
                         disabled={!canDrawNow}
+                        data-henri-target="gacha-pull"
                         className="btn btn-primary"
                       >
                         {isSavingPull
@@ -462,7 +412,13 @@ export default function Gacha() {
                           : `Ouvrir un autre pack (${availablePulls}/${maxPulls})`}
                       </button>
                     ) : (
-                      <button type="button" disabled aria-disabled="true" className="btn btn-secondary">
+                      <button
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                        className="btn btn-secondary"
+                        data-henri-help="Tu as utilisé tous tes tirages. Il en revient 1 toutes les 10 minutes (compte à rebours dans la jauge en haut). En attendant, tu peux défausser tes doublons contre des coins et les miser au Casino !"
+                      >
                         Rechargement · {formatCooldown(nextRechargeMs)}
                       </button>
                     )}
@@ -520,6 +476,7 @@ export default function Gacha() {
                         type="button"
                         onClick={() => void handlePull()}
                         disabled={!canDrawNow}
+                        data-henri-target="gacha-pull"
                         className="btn btn-primary tw:mt-6 tw:px-7 tw:py-3 tw:text-base"
                       >
                         {isSavingPull
@@ -571,7 +528,7 @@ export default function Gacha() {
                       </p>
 
                       <div className="tw:mt-6 tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-3">
-                        <button type="button" disabled aria-disabled="true" className="btn btn-secondary">
+                        <button type="button" disabled aria-disabled="true" className="btn btn-secondary" data-henri-help="Tu as utilisé tous tes tirages. Il en revient 1 toutes les 10 minutes (compte à rebours juste au-dessus). En attendant, tu peux défausser tes doublons contre des coins et les miser au Casino !">
                           Prochain +1 dans {formatCooldown(nextRechargeMs)}
                         </button>
                         <Link to="/casino" className="btn btn-primary">

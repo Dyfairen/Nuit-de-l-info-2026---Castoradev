@@ -75,7 +75,7 @@ service cloud.firestore {
         'updatedAt'
       ])
       && request.resource.data.userId == userId
-      && request.resource.data.henriLevel in ['muet', 'rare', 'normal', 'bavard', 'clippy']
+      && request.resource.data.henriLevel in ['muet', 'rare', 'normal', 'bavard', 'survolte']
       && request.resource.data.hiddenCards is list
       && request.resource.data.hiddenCards.size() <= 15000
       && request.resource.data.updatedAt is int;
@@ -179,11 +179,12 @@ service cloud.firestore {
     }
 
     // 2. Table référençant les cartes (`cards/{cardId}`) avec leurs propriétés en Base64
-    // Lecture publique ; initialisation des cartes manquantes autorisée aux utilisateurs authentifiés ;
-    // modification et suppression réservées aux administrateurs.
+    // Lecture publique ; écriture réservée aux administrateurs (le catalogue est initialisé par
+    // `npm run seed:firebase`). Auparavant, tout compte connecté pouvait y créer des documents
+    // arbitraires (catalogue public falsifiable, stockage et facturation abusables).
     match /cards/{cardId} {
       allow read: if true;
-      allow create: if isAuthenticated() && validCardPayload(cardId);
+      allow create: if isAdmin() && validCardPayload(cardId);
       allow update: if isAdmin() && validCardPayload(cardId);
       allow delete: if isAdmin();
     }

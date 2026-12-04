@@ -1,16 +1,19 @@
-// Henri le protogène : le « Clippy » du musée. Il apparaît dans un coin de l'écran et donne des
-// informations parfaitement inutiles (et parfois de vraies explications intéressantes).
-// Sa fréquence d'intrusion se règle (muet → mode Clippy) et le choix est enregistré en base
+// Henri le protogène : l'assistant du musée. Il apparaît dans un coin de l'écran, donne des
+// informations parfaitement inutiles (et parfois de vraies explications intéressantes),
+// et vient vraiment aider quand il détecte qu'on est bloqué sur une page.
+// Sa fréquence d'intrusion se règle (muet → survolté) et le choix est enregistré en base
 // (Firestore `preferences/{uid}`, voir src/store/preferencesRepo.ts).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { HENRI_EVENT, type HenriMessage, type HenriMood } from "../henri/henriBus";
+import { PAGE_HELP, STUCK_INTROS } from "../henri/henriHelp";
+import { useStuckDetector, type StuckSignal } from "../henri/useStuckDetector";
 import {
-  CLIPPY_CLOSE_REFUSALS,
-  CLIPPY_FACTS,
-  CLIPPY_TYPING_MESSAGE,
-  clippyClickMessage,
+  SURVOLTE_CLOSE_REFUSALS,
+  SURVOLTE_FACTS,
+  SURVOLTE_TYPING_MESSAGE,
+  survolteClickMessage,
   IDLE_FACTS,
   PAGE_FACTS,
   pickFact,
@@ -37,54 +40,68 @@ interface LevelConfig {
   reactions: "none" | "priority" | "all";
   /** Fermeture automatique des bulles non prioritaires (null = jamais). */
   autoCloseMs: number | null;
-  clippy: boolean;
+  /** Aide quand Henri détecte qu'on est bloqué (bouton grisé, clics répétés, erreurs, long séjour). */
+  help: boolean;
+  /** Inactivité avant de proposer de l'aide (null = Henri n'aide que sur les signaux actifs). */
+  stuckIdleMs: number | null;
+  survolte: boolean;
 }
 
 const LEVELS: Record<HenriLevel, LevelConfig> = {
   muet: {
     label: "Muet",
-    description: "Henri se tait complètement. Seules ses oreilles dépassent.",
+    description: "Henri se tait complètement (même quand tu es bloqué). Seules ses oreilles dépassent.",
     idleMs: null,
     pageMessages: false,
     reactions: "none",
     autoCloseMs: 4_000,
-    clippy: false,
+    help: false,
+    stuckIdleMs: null,
+    survolte: false,
   },
   rare: {
     label: "Discret",
-    description: "Seulement pour les cartes légendaires et futur, plus un fait toutes les 5 min.",
+    description: "Seulement pour les cartes légendaires, quand tu es bloqué, et un fait toutes les 5 min.",
     idleMs: 5 * 60_000,
     pageMessages: false,
     reactions: "priority",
     autoCloseMs: 10_000,
-    clippy: false,
+    help: true,
+    stuckIdleMs: null,
+    survolte: false,
   },
   normal: {
     label: "Normal",
-    description: "Réagit à tes tirages, t'accueille sur chaque page, un fait toutes les 90 s.",
+    description: "Réagit à tes tirages, t'aide si tu restes bloqué 45 s, un fait toutes les 90 s.",
     idleMs: 90_000,
     pageMessages: true,
     reactions: "all",
     autoCloseMs: 14_000,
-    clippy: false,
+    help: true,
+    stuckIdleMs: 45_000,
+    survolte: false,
   },
   bavard: {
     label: "Bavard",
-    description: "Comme Normal, mais un fait toutes les 30 s.",
+    description: "Comme Normal, mais aide au bout de 30 s et un fait toutes les 30 s.",
     idleMs: 30_000,
     pageMessages: true,
     reactions: "all",
     autoCloseMs: 20_000,
-    clippy: false,
+    help: true,
+    stuckIdleMs: 30_000,
+    survolte: false,
   },
-  clippy: {
-    label: "Mode Clippy 📎",
-    description: "Très intrusif : commente tes clics, ta saisie, change de coin et refuse de partir.",
+  survolte: {
+    label: "Henri survolté ⚡",
+    description: "Très intrusif : Henri commente tes clics, ta saisie, change de coin et refuse de partir.",
     idleMs: 12_000,
     pageMessages: true,
     reactions: "all",
     autoCloseMs: null,
-    clippy: true,
+    help: true,
+    stuckIdleMs: 20_000,
+    survolte: true,
   },
 };
 
@@ -113,8 +130,8 @@ const BUBBLE_EXIT_MS = 220;
 /** Expressions empilées dans l'avatar pour un fondu enchaîné sans clignotement. */
 const AVATAR_MOODS: HenriMood[] = ["hello", "happy", "shock", "sad", "blep"];
 
-/** Intervalle minimal entre deux commentaires de clic en mode Clippy. */
-const CLIPPY_CLICK_THROTTLE_MS = 6_000;
+/** Intervalle minimal entre deux commentaires de clic en mode survolté. */
+const SURVOLTE_CLICK_THROTTLE_MS = 6_000;
 
 type Panel = "message" | "settings" | null;
 
@@ -134,7 +151,7 @@ export default function Henri() {
   const panelRef = useRef<Panel>(null);
   const greetedRef = useRef(false);
   const refusalsRef = useRef(0);
-  const lastClippyClickRef = useRef(0);
+  const lastSurvolteClickRef = useRef(0);
 
   useEffect(() => {
     levelRef.current = level;
@@ -180,8 +197,8 @@ export default function Henri() {
     setMessage(next);
     setPanel("message");
     const lvl = levelRef.current;
-    if (lvl && LEVELS[lvl].clippy) {
-      // Mode Clippy : il change de coin à chaque intervention, pour être sûr d'être vu.
+    if (lvl && LEVELS[lvl].survolte) {
+      // Henri survolté : il change de coin à chaque intervention, pour être sûr d'être vu.
       setCorner(CORNERS[Math.floor(Math.random() * CORNERS.length)]);
     }
     if (autoCloseMs !== null) {
@@ -198,7 +215,9 @@ export default function Henri() {
       if (msg.kind === "reaction" && (cfg.reactions === "none" || (cfg.reactions === "priority" && !msg.priority))) return;
       if (msg.kind === "page" && !cfg.pageMessages) return;
       if (msg.kind === "idle" && cfg.idleMs === null) return;
-      show(msg, msg.priority ? null : cfg.autoCloseMs);
+      if (msg.kind === "help" && !cfg.help) return;
+      // L'aide reste affichée jusqu'à ce qu'on la ferme : la personne est bloquée, elle a besoin de temps.
+      show(msg, msg.priority || msg.kind === "help" ? null : cfg.autoCloseMs);
     },
     [show],
   );
@@ -263,13 +282,13 @@ export default function Henri() {
   // Interventions spontanées (uniquement si l'onglet est visible : sobriété oblige)
   useEffect(() => {
     if (!config?.idleMs) return;
-    const isClippy = config.clippy;
+    const isSurvolte = config.survolte;
     const id = window.setInterval(() => {
       if (document.visibilityState !== "visible" || panelRef.current !== null) return; // ne coupe pas la parole
       const roll = Math.random();
-      if (isClippy && roll < 0.6) {
-        maybeShow({ kind: "idle", mood: "hello", text: pickFact(CLIPPY_FACTS) });
-      } else if (roll < (isClippy ? 0.75 : 0.3)) {
+      if (isSurvolte && roll < 0.6) {
+        maybeShow({ kind: "idle", mood: "hello", text: pickFact(SURVOLTE_FACTS) });
+      } else if (roll < (isSurvolte ? 0.75 : 0.3)) {
         maybeShow({ kind: "idle", mood: "happy", text: pickInterestingFact() });
       } else {
         maybeShow({ kind: "idle", mood: "blep", text: pickFact(IDLE_FACTS) });
@@ -278,22 +297,79 @@ export default function Henri() {
     return () => window.clearInterval(id);
   }, [config, maybeShow]);
 
-  // Mode Clippy : commente les clics et la saisie de l'utilisateur
+  // Détection de blocage : Henri vient vraiment aider
+  const pathnameRef = useRef(location.pathname);
   useEffect(() => {
-    if (!config?.clippy) return;
+    pathnameRef.current = location.pathname;
+  }, [location.pathname]);
+
+  const handleStuck = useCallback(
+    (signal: StuckSignal) => {
+      const help = PAGE_HELP[pathnameRef.current];
+      let text: string;
+      let target = help?.target;
+      if (signal.reason === "disabled") {
+        const label = signal.label ? ` « ${signal.label} »` : "";
+        text = `Le bouton${label} est grisé pour l'instant. ${
+          signal.help ?? help?.stuck ?? "Il faut sans doute faire une autre action avant de pouvoir l'utiliser."
+        }`;
+        if (signal.help) target = undefined;
+      } else if (signal.reason === "errors") {
+        text = `${STUCK_INTROS.errors} ${
+          help?.errors ?? help?.stuck ?? "Lis bien les messages en rouge : ils indiquent ce qu'il faut corriger."
+        }`;
+      } else {
+        if (!help) return; // pas d'aide connue pour cette page (ex. page de lecture)
+        text = `${STUCK_INTROS[signal.reason]} ${help.stuck}`;
+      }
+      maybeShow({ kind: "help", mood: "hello", text, target });
+    },
+    [maybeShow],
+  );
+
+  const pageHelp = PAGE_HELP[location.pathname];
+  useStuckDetector({
+    enabled: Boolean(config?.help),
+    pathname: location.pathname,
+    idleMs: pageHelp ? (config?.stuckIdleMs ?? null) : null,
+    dwellMs: config?.help ? (pageHelp?.dwellMs ?? null) : null,
+    onStuck: handleStuck,
+  });
+
+  /** « Montre-moi » : fait défiler jusqu'à l'élément utile et le met en surbrillance. */
+  const showMe = (target: string) => {
+    const candidates = Array.from(document.querySelectorAll<HTMLElement>(`[data-henri-target="${CSS.escape(target)}"]`));
+    const el = candidates.find((c) => c.getClientRects().length > 0);
+    if (!el) {
+      show({ kind: "help", mood: "sad", text: "Hmm, je ne le vois pas à l'écran pour l'instant… Il apparaîtra quand ce sera possible !" }, 6_000);
+      return;
+    }
+    refusalsRef.current = 0;
+    clearCloseTimer();
+    closeBubble();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    el.classList.add("henri-highlight");
+    window.setTimeout(() => el.classList.remove("henri-highlight"), 3_200);
+    if (el.matches("a, button, input, select, textarea, [tabindex]")) el.focus({ preventScroll: true });
+  };
+
+  // Henri survolté : commente les clics et la saisie de l'utilisateur
+  useEffect(() => {
+    if (!config?.survolte) return;
     const onClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement | null)?.closest("button, a");
       if (!target || target.closest("[data-henri]") || panelRef.current === "settings") return;
       const now = Date.now();
-      if (now - lastClippyClickRef.current < CLIPPY_CLICK_THROTTLE_MS || Math.random() > 0.6) return;
-      lastClippyClickRef.current = now;
+      if (now - lastSurvolteClickRef.current < SURVOLTE_CLICK_THROTTLE_MS || Math.random() > 0.6) return;
+      lastSurvolteClickRef.current = now;
       const label = (target.getAttribute("aria-label") || target.textContent || "ce truc").trim().replace(/\s+/g, " ").slice(0, 40);
-      show({ kind: "idle", mood: "hello", text: clippyClickMessage(label) });
+      show({ kind: "idle", mood: "hello", text: survolteClickMessage(label) });
     };
     const onFocus = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
       if (!target || panelRef.current === "settings" || target.closest("[data-henri]") || !target.matches("input:not([type=checkbox]):not([type=radio]), textarea")) return;
-      show({ kind: "idle", mood: "hello", text: CLIPPY_TYPING_MESSAGE });
+      show({ kind: "idle", mood: "hello", text: SURVOLTE_TYPING_MESSAGE });
     };
     document.addEventListener("click", onClick, true);
     document.addEventListener("focusin", onFocus);
@@ -304,9 +380,9 @@ export default function Henri() {
   }, [config, show]);
 
   const dismiss = () => {
-    // En mode Clippy, il ne se laisse pas fermer du premier coup.
-    if (config?.clippy && refusalsRef.current < CLIPPY_CLOSE_REFUSALS.length - 1) {
-      show({ kind: "idle", mood: "sad", text: CLIPPY_CLOSE_REFUSALS[refusalsRef.current] });
+    // Survolté, il ne se laisse pas fermer du premier coup.
+    if (config?.survolte && refusalsRef.current < SURVOLTE_CLOSE_REFUSALS.length - 1) {
+      show({ kind: "idle", mood: "sad", text: SURVOLTE_CLOSE_REFUSALS[refusalsRef.current] });
       refusalsRef.current += 1;
       return;
     }
@@ -345,8 +421,8 @@ export default function Henri() {
     if (next === "muet") {
       setCorner("bottom-right");
       show({ kind: "idle", mood: "sad", text: "D'accord… je me tais. Clique sur mes oreilles si je te manque." }, LEVELS.muet.autoCloseMs);
-    } else if (next === "clippy") {
-      show({ kind: "idle", mood: "shock", text: "MODE CLIPPY ACTIVÉ ! Il semble que tu aies besoin de beaucoup, BEAUCOUP d'aide. Je suis là. Tout le temps." });
+    } else if (next === "survolte") {
+      show({ kind: "idle", mood: "shock", text: "HENRI SURVOLTÉ ACTIVÉ ⚡ ! Ma visière clignote à fond : il semble que tu aies besoin de beaucoup, BEAUCOUP d'aide. Je suis là. Tout le temps." });
     } else if (previous === "muet") {
       setCorner("bottom-right");
       show({ kind: "idle", mood: "hello", text: `Hewo, me revoilà ! Réglé sur « ${LEVELS[next].label} ».` }, LEVELS[next].autoCloseMs);
@@ -396,7 +472,7 @@ export default function Henri() {
         >
           <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
             <p className="tw:m-0 tw:text-[11px] tw:font-extrabold tw:uppercase tw:tracking-wider tw:text-orange-600">
-              {panel === "settings" ? "Réglages de Henri" : "Henri dit :"}
+              {panel === "settings" ? "Réglages de Henri" : message?.kind === "help" ? "Henri le protogène t'aide" : "Henri le protogène"}
             </p>
             {panel === "message" && (
               <button
@@ -417,6 +493,15 @@ export default function Henri() {
                 {message.text}
               </p>
               <div className="tw:mt-3 tw:flex tw:flex-wrap tw:gap-1.5">
+                {message.target && (
+                  <button
+                    type="button"
+                    onClick={() => message.target && showMe(message.target)}
+                    className="tw:cursor-pointer tw:rounded-md tw:border tw:border-black tw:bg-sky-300 tw:px-2.5 tw:py-1 tw:text-xs tw:font-bold tw:text-black tw:hover:bg-sky-200"
+                  >
+                    👉 Montre-moi
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={dismiss}
@@ -495,7 +580,7 @@ export default function Henri() {
         type="button"
         onClick={() => (panel === null ? anotherFact() : dismiss())}
         className={`henri-avatar tw:pointer-events-auto tw:h-24 tw:w-24 tw:shrink-0 tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:p-0 tw:sm:h-28 tw:sm:w-28 ${
-          config.clippy ? "henri-clippy" : ""
+          config.survolte ? "henri-survolte" : ""
         }`}
         aria-label={panel === null ? "Demander un fait à Henri" : "Fermer la bulle de Henri"}
         title="Henri le protogène"
@@ -512,6 +597,9 @@ export default function Henri() {
               }`}
             />
           ))}
+        </span>
+        <span className="henri-nametag" aria-hidden="true">
+          Henri
         </span>
       </button>
     </aside>

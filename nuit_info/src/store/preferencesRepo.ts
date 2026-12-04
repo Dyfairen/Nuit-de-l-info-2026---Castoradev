@@ -1,5 +1,5 @@
 // Préférences du joueur, persistées dans Firestore (`preferences/{uid}`) avec un cache localStorage :
-// - `henriLevel` : fréquence d'intrusion de Henri le protogène (de « muet » à « clippy ») ;
+// - `henriLevel` : fréquence d'intrusion de Henri le protogène (de « muet » à « survolte ») ;
 // - `hiddenCards` : cartes dont le joueur s'est débarrassé. Elles disparaissent de l'album
 //   jusqu'à ce qu'il les obtienne à nouveau (gacha ou casino).
 
@@ -10,7 +10,7 @@ import { getCurrentProfile } from "./profileRepo";
 export const PREFERENCES_COLLECTION = "preferences";
 export const PREFERENCES_UPDATED_EVENT = "castordevs:preferences-updated";
 
-export const HENRI_LEVELS = ["muet", "rare", "normal", "bavard", "clippy"] as const;
+export const HENRI_LEVELS = ["muet", "rare", "normal", "bavard", "survolte"] as const;
 export type HenriLevel = (typeof HENRI_LEVELS)[number];
 
 export interface PlayerPreferences {
@@ -36,11 +36,13 @@ function isHenriLevel(value: unknown): value is HenriLevel {
 function parsePreferences(value: unknown): PlayerPreferences | null {
   if (typeof value !== "object" || value === null) return null;
   const raw = value as Record<string, unknown>;
-  if (!isHenriLevel(raw.henriLevel)) return null;
+  // Ancien nom du mode le plus intrusif (« clippy ») : converti en « survolte ».
+  const level = raw.henriLevel === "clippy" ? "survolte" : raw.henriLevel;
+  if (!isHenriLevel(level)) return null;
   const hiddenCards = Array.isArray(raw.hiddenCards)
     ? raw.hiddenCards.filter((id): id is string => typeof id === "string")
     : [];
-  return { henriLevel: raw.henriLevel, hiddenCards: [...new Set(hiddenCards)] };
+  return { henriLevel: level, hiddenCards: [...new Set(hiddenCards)] };
 }
 
 function readLocal(userId: string): PlayerPreferences | null {

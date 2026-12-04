@@ -474,7 +474,7 @@
   }
 }
 
-/* Henri le protogène (assistant façon Clippy)
+/* Henri le protogène (l'assistant du musée)
    Animations fluides : uniquement transform/opacity (composées par le GPU), courbes douces. */
 :root {
   --henri-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -482,7 +482,7 @@
   --henri-ease-in: cubic-bezier(0.55, 0, 0.75, 0.3);
 }
 
-/* Apparition du conteneur (premier affichage et changement de coin en mode Clippy) */
+/* Apparition du conteneur (premier affichage et changement de coin en mode survolté) */
 .henri-enter {
   animation: henri-enter 520ms var(--henri-ease-spring) both;
 }
@@ -542,8 +542,48 @@
   transform: translate3d(0, 0, 0);
 }
 
-/* Mode Clippy : il se dandine pour attirer l'attention (mouvement ample mais fluide) */
-.henri-clippy .henri-float {
+/* Étiquette du nom sous l'avatar */
+.henri-avatar {
+  position: relative;
+}
+
+.henri-nametag {
+  position: absolute;
+  left: 50%;
+  bottom: -0.35rem;
+  transform: translateX(-50%);
+  padding: 0.05rem 0.55rem;
+  border: 2px solid #000;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f97316, #facc15);
+  color: #000;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+}
+
+/* « Montre-moi » : Henri met en surbrillance l'élément qui débloque la situation */
+.henri-highlight {
+  outline: 3px solid #facc15 !important;
+  outline-offset: 4px;
+  animation: henri-highlight 1s ease-in-out 3;
+}
+
+@keyframes henri-highlight {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(250, 204, 21, 0.35);
+  }
+}
+
+/* Henri survolté : il se dandine pour attirer l'attention (mouvement ample mais fluide) */
+.henri-survolte .henri-float {
   animation: henri-wiggle 1.6s ease-in-out infinite;
 }
 
@@ -606,6 +646,476 @@
   }
   60% {
     transform: translate3d(0, 0, 0) rotate(2deg);
+  }
+}
+
+/* ——— Ouverture de booster (src/components/BoosterOpening.tsx) ———
+   Uniquement transform / opacity pour les mouvements (fluide, composé par le GPU). */
+.booster-stage {
+  --pack-w: 12.5rem;
+  --pack-h: 18rem;
+  --card-w: 11.5rem;
+  --card-h: 16.5rem;
+  --booster-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --booster-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --booster-in: cubic-bezier(0.55, 0, 0.75, 0.3);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17rem;
+  height: 20rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 1100px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.booster-stage[aria-disabled="true"] {
+  cursor: default;
+}
+
+.booster-stage:focus-visible {
+  outline: 2px solid var(--color-museum-accent-light);
+  outline-offset: 6px;
+  border-radius: 1rem;
+}
+
+/* Sachet */
+.booster-pack {
+  position: absolute;
+  z-index: 20;
+  width: var(--pack-w);
+  height: var(--pack-h);
+  filter: drop-shadow(0 22px 28px rgba(0, 0, 0, 0.55));
+}
+
+.booster-pack.is-sealed {
+  animation: booster-float 3.4s ease-in-out infinite;
+}
+
+.booster-piece {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  background-image:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 6px, transparent 6px 14px),
+    linear-gradient(160deg, #1e3a5f 0%, #312e81 38%, #4f46e5 58%, #0f172a 100%);
+  background-size:
+    auto,
+    100% var(--pack-h);
+  transition: filter 300ms ease;
+}
+
+.booster-stage:hover .booster-pack.is-sealed .booster-piece {
+  filter: brightness(1.15) saturate(1.1);
+}
+
+.booster-top {
+  top: 0;
+  height: 20%;
+  background-position:
+    0 0,
+    top;
+  border-radius: 8px 8px 0 0;
+}
+
+.booster-bottom {
+  top: 14%;
+  bottom: 0;
+  background-position:
+    0 0,
+    bottom;
+  border-radius: 0 0 8px 8px;
+}
+
+/* Bords sertis argentés */
+.booster-crimp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #e2e8f0 0 3px, #94a3b8 3px 6px);
+  opacity: 0.9;
+}
+
+.booster-crimp-bottom {
+  top: auto;
+  bottom: 0;
+}
+
+.booster-label {
+  position: absolute;
+  inset: 12% 8% 12%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 2px solid rgba(212, 169, 74, 0.75);
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 35%, rgba(212, 169, 74, 0.28), transparent 65%);
+}
+
+.booster-title {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  line-height: 1;
+  background: linear-gradient(180deg, #fff7d6, #e9c877 45%, #b8862b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.booster-subtitle {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #c7d0da;
+}
+
+.booster-count {
+  margin-top: 0.35rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 9999px;
+  background: rgba(12, 18, 34, 0.75);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #e9c877;
+}
+
+/* Reflet holographique qui balaie le sachet */
+.booster-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: 8px;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.38) 47%, rgba(56, 189, 248, 0.25) 52%, transparent 62%);
+  background-size: 250% 100%;
+  mix-blend-mode: screen;
+  animation: booster-shine 3.2s ease-in-out infinite;
+}
+
+.booster-pack:not(.is-sealed) .booster-shine {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* Lumière qui s'échappe à la déchirure, couleur de la meilleure carte */
+.booster-glow {
+  position: absolute;
+  left: 50%;
+  top: 17%;
+  z-index: 3;
+  width: 120%;
+  height: 45%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--booster-glow) 0%, transparent 70%);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.booster-pack.is-tearing {
+  animation: booster-shake 0.36s ease-in-out;
+}
+
+.booster-pack.is-tearing .booster-glow,
+.booster-pack.is-dealing .booster-glow {
+  animation: booster-glow 1.3s var(--booster-out) forwards;
+}
+
+.booster-pack.is-tearing .booster-top,
+.booster-pack.is-dealing .booster-top {
+  animation: booster-tear-off 0.62s var(--booster-in) forwards;
+}
+
+.booster-pack.is-dealing .booster-bottom {
+  animation: booster-drop 0.7s var(--booster-in) 0.2s forwards;
+}
+
+/* Pile de cartes */
+.booster-stack {
+  position: absolute;
+  z-index: 10;
+  width: var(--card-w);
+  height: var(--card-h);
+}
+
+.booster-stack.is-rising {
+  animation: booster-rise 0.75s var(--booster-out) both;
+}
+
+.booster-card {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(calc(var(--depth) * 4px), calc(var(--depth) * -5px), 0) rotate(calc(var(--depth) * 1.6deg));
+  transition:
+    transform 450ms var(--booster-spring),
+    opacity 300ms ease;
+}
+
+.booster-card.is-leaving {
+  opacity: 0;
+  transform: translate3d(140%, 30px, 0) rotate(14deg);
+  transition:
+    transform 340ms var(--booster-in),
+    opacity 340ms ease;
+}
+
+.booster-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 650ms var(--booster-out);
+}
+
+.booster-card.is-flipped .booster-card-inner {
+  transform: rotateY(180deg);
+}
+
+.booster-card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.booster-card-back {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: radial-gradient(circle at 50% 40%, #1e3a5f, #0c1222 75%);
+  border: 3px solid #d4a94a;
+  box-shadow:
+    inset 0 0 0 6px #0c1222,
+    inset 0 0 0 7px rgba(212, 169, 74, 0.5);
+}
+
+.booster-card-back-title {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #e9c877;
+}
+
+/* Suspense : aura pour une carte épique ou mieux, tremblement pour une légendaire */
+.booster-card.has-aura .booster-card-back {
+  animation: booster-aura 1.4s ease-in-out infinite;
+}
+
+.booster-card.is-trembling .booster-card-back {
+  animation:
+    booster-aura 1.4s ease-in-out infinite,
+    booster-tremble 0.5s ease-in-out infinite;
+}
+
+.booster-card-front {
+  transform: rotateY(180deg);
+  background: var(--color-museum-surface);
+  border: 3px solid var(--rarity);
+  box-shadow: 0 0 28px -6px var(--rarity);
+}
+
+.booster-card.is-flipped .booster-card-front.is-holo {
+  animation: booster-burst 0.9s ease-out;
+}
+
+.booster-card-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52%;
+  margin: 6px 6px 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rarity) 30%, transparent), var(--color-museum-bg));
+}
+
+/* Brillance holographique des cartes épiques et légendaires */
+.booster-card-front.is-holo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.35) 45%,
+    rgba(168, 85, 247, 0.25) 50%,
+    rgba(56, 189, 248, 0.25) 55%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  mix-blend-mode: screen;
+  animation: booster-shine 2.4s ease-in-out infinite;
+}
+
+/* Rangée des cartes déjà révélées */
+.booster-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 4.2rem;
+  overflow: hidden;
+  border: 2px solid var(--rarity);
+  border-radius: 6px;
+  background: var(--color-museum-bg);
+  box-shadow: 0 0 12px -4px var(--rarity);
+  animation: booster-thumb-in 380ms cubic-bezier(0.34, 1.45, 0.64, 1) both;
+}
+
+@keyframes booster-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes booster-shine {
+  0% {
+    background-position: 150% 0;
+  }
+  60%,
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes booster-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(-4px, 1px, 0) rotate(-2deg);
+  }
+  50% {
+    transform: translate3d(4px, -1px, 0) rotate(2deg);
+  }
+  75% {
+    transform: translate3d(-2px, 0, 0) rotate(-1deg);
+  }
+}
+
+@keyframes booster-tear-off {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate3d(-6px, -3px, 0) rotate(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(110px, -170px, 0) rotate(40deg);
+  }
+}
+
+@keyframes booster-glow {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+}
+
+@keyframes booster-drop {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 75%, 0) rotate(-5deg);
+  }
+}
+
+@keyframes booster-rise {
+  0% {
+    transform: translate3d(0, 38%, 0) scale(0.92);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes booster-aura {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 6px #0c1222,
+      inset 0 0 0 7px rgba(212, 169, 74, 0.5),
+      0 0 14px -2px var(--rarity);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 6px #0c1222,
+      inset 0 0 0 7px rgba(212, 169, 74, 0.5),
+      0 0 34px 4px var(--rarity);
+  }
+}
+
+@keyframes booster-tremble {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(-1.5px, 0, 0) rotate(-0.8deg);
+  }
+  75% {
+    transform: translate3d(1.5px, 0, 0) rotate(0.8deg);
+  }
+}
+
+@keyframes booster-burst {
+  0% {
+    box-shadow: 0 0 0 0 var(--rarity);
+  }
+  40% {
+    box-shadow: 0 0 60px 18px var(--rarity);
+  }
+  100% {
+    box-shadow: 0 0 28px -6px var(--rarity);
+  }
+}
+
+@keyframes booster-thumb-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.7);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
