@@ -156,6 +156,17 @@ export function discard(profile: Profile, cardId: string, count: number, options
   };
 }
 
+/**
+ * Se débarrasser d'une carte : tous ses exemplaires sont retirés de la collection, sans gain de coins.
+ * (Le masquage dans l'album jusqu'au prochain tirage est géré par src/store/preferencesRepo.ts.)
+ */
+export function throwAwayCard(profile: Profile, cardId: string): Profile {
+  if (getCopies(profile, cardId) <= 0) throw new Error("Vous ne possédez pas cette carte.");
+  const collection = { ...profile.collection };
+  delete collection[cardId];
+  return { ...profile, collection };
+}
+
 // ——— Coins ———
 
 export function spendCoins(profile: Profile, amount: number): Profile {

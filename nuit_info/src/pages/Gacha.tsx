@@ -3,6 +3,8 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
 import MuseumCard from "../components/MuseumCard";
+import { herryReactToCards } from "../herry/herryBus";
+import { unhideCards } from "../store/preferencesRepo";
 import { CARDS } from "../data/cards";
 import { RARITIES } from "../data/rarities";
 import {
@@ -123,6 +125,8 @@ export default function Gacha() {
       );
       setProfile(saved);
       setLastOutcome({ ...outcome, profile: saved });
+      // Une carte jetée puis re-tirée réapparaît dans l'album.
+      void unhideCards(outcome.cards.map((entry) => entry.card.id));
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
 
       const prefersReducedMotion =
@@ -147,6 +151,13 @@ export default function Gacha() {
       setIsSavingPull(false);
     }
   };
+
+  // Herry commente le tirage dès que les cartes sont révélées (fanfare si légendaire).
+  useEffect(() => {
+    if (phase === "revealed" && lastOutcome) {
+      herryReactToCards(lastOutcome.cards.map((entry) => entry.card));
+    }
+  }, [phase, lastOutcome]);
 
   const handleSkipAnimation = () => {
     clearRevealTimer();

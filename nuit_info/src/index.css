@@ -474,6 +474,75 @@
   }
 }
 
+/* Herry le protogène (assistant façon Clippy) */
+.herry-bubble {
+  animation: herry-pop 220ms ease-out;
+  transform-origin: bottom right;
+}
+
+.herry-avatar img {
+  animation: herry-bob 2.8s ease-in-out infinite;
+}
+
+.herry-avatar:hover img {
+  animation-duration: 0.9s;
+}
+
+.herry-peek img {
+  transform: translateY(0.6rem);
+  transition: transform 180ms ease;
+}
+
+.herry-peek:hover img,
+.herry-peek:focus-visible img {
+  transform: translateY(0);
+}
+
+/* Mode Clippy : Herry s'agite pour attirer l'attention (désactivé si prefers-reduced-motion) */
+.herry-clippy img {
+  animation: herry-shake 0.6s ease-in-out infinite;
+}
+
+@keyframes herry-shake {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(-9deg) scale(1.06);
+  }
+  40% {
+    transform: rotate(8deg) scale(1.06);
+  }
+  60% {
+    transform: rotate(-5deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes herry-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes herry-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+
 /* Sobriété & accessibilité : respect des préférences utilisateur */
 @media (prefers-reduced-motion: reduce) {
   html {

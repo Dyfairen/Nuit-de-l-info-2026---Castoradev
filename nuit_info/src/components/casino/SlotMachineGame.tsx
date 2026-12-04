@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { CASINO_EXCLUSIVE_CARDS } from "../../data/cards";
 import type { Card } from "../../data/types";
 import { casinoAudio } from "../../utils/casinoAudio";
+import { herryReactToCards, herrySay } from "../../herry/herryBus";
+import { CASINO_LOSE_FACTS, pickFact } from "../../herry/herryFacts";
 import { rollCasinoRewards } from "../../utils/casinoRewards";
 import { RewardOutcomeBanner } from "./CardBetSelector";
 import { CoinBetSelector } from "./CoinBetSelector";
@@ -138,6 +140,7 @@ export function SlotMachineGame({
       const rolled = rollCasinoRewards("slot", activeBet, isMega ? 3.5 : 2.3, isMega ? 35 : 15);
       onApplyCoinOutcome({ coinsDelta: netCoins, rewardCards: rolled.rewardCards });
       casinoAudio.playWin(true);
+      herryReactToCards(rolled.rewardCards);
       setResult({
         outcome: "win",
         title: isMega ? `MEGA JACKPOT ×3 (${r0.glyph}) !` : `TRIPLE ALIGNEMENT (${r0.glyph}) !`,
@@ -154,6 +157,7 @@ export function SlotMachineGame({
       const rolled = rollCasinoRewards("slot", activeBet, 1.2, 0);
       onApplyCoinOutcome({ coinsDelta: netCoins, rewardCards: rolled.rewardCards });
       casinoAudio.playWin(false);
+      herryReactToCards(rolled.rewardCards);
       setResult({
         outcome: "win",
         title: "Paire gagnante !",
@@ -167,6 +171,7 @@ export function SlotMachineGame({
 
     onApplyCoinOutcome({ coinsDelta: -activeBet });
     casinoAudio.playLose();
+    herrySay({ kind: "reaction", mood: "sad", text: pickFact(CASINO_LOSE_FACTS) });
     setResult({
       outcome: "lose",
       title: "Aucun alignement cette fois…",

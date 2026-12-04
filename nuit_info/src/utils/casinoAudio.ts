@@ -74,6 +74,27 @@ class CasinoAudioEngine {
     });
   }
 
+  /** Fanfare « légendaire » : arpège montant de cuivres + accord final scintillant. */
+  public playLegendary(): void {
+    const fanfare: [freq: number, delay: number, dur: number][] = [
+      [392.0, 0, 0.14], // Sol
+      [523.25, 0.13, 0.14], // Do
+      [659.25, 0.26, 0.14], // Mi
+      [783.99, 0.39, 0.32], // Sol
+      [659.25, 0.62, 0.12], // Mi
+      [783.99, 0.74, 0.6], // Sol tenu
+    ];
+    for (const [f, d, dur] of fanfare) {
+      this.tone(f, dur, "sawtooth", 0.045, d);
+      this.tone(f, dur, "triangle", 0.07, d);
+    }
+    // Accord final + étincelles aiguës
+    for (const f of [523.25, 659.25, 783.99, 1046.5]) {
+      this.tone(f, 1.1, "triangle", 0.05, 0.74);
+    }
+    [2093, 2637, 3136, 2637, 3520].forEach((f, i) => this.tone(f, 0.12, "sine", 0.03, 0.8 + i * 0.09));
+  }
+
   public playLose(): void {
     this.tone(310, 0.16, "sawtooth", 0.045, 0);
     this.tone(220, 0.25, "sawtooth", 0.045, 0.14);

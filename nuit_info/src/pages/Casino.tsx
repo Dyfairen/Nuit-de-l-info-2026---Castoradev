@@ -12,6 +12,7 @@ import type { Card, CasinoGameId } from "../data/types";
 import { STARTING_COINS, type Profile } from "../store/profile";
 import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
 import { casinoAudio } from "../utils/casinoAudio";
+import { unhideCards } from "../store/preferencesRepo";
 import { totalCardsInCollection } from "../utils/casinoRewards";
 
 const GAME_LABELS: Record<CasinoGameId, string> = {
@@ -145,6 +146,8 @@ export default function Casino() {
         profileRef.current = saved;
         setProfile(saved);
         window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
+        // Une carte jetée puis regagnée au casino réapparaît dans l'album.
+        void unhideCards(rewardCards.map((card) => card.id));
       } else {
         setGuestCoins((prev) => Math.max(0, prev + coinsDelta));
         if (rewardCards.length > 0) {

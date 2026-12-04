@@ -13,9 +13,12 @@ import {
   discardableCopies,
   discardValue,
   getCopies,
+  throwAwayCard,
   type Profile,
 } from "../store/profile";
 import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
+import { hideCard, loadPreferences, PREFERENCES_UPDATED_EVENT, unhideCards, type PlayerPreferences } from "../store/preferencesRepo";
+import { herrySay } from "../herry/herryBus";
 
 type OwnershipFilter = "all" | "owned" | "missing" | "duplicates";
 type SortOption = "catalog" | "rarity-desc" | "rarity-asc" | "copies-desc" | "year-desc";
@@ -45,6 +48,29 @@ export default function Collection() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  /** Cartes jetées : masquées de l'album tant qu'elles ne sont pas ré-obtenues. */
+  const [hiddenCards, setHiddenCards] = useState<ReadonlySet<string>>(() => new Set());
+  const [confirmThrowAway, setConfirmThrowAway] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const prefs = await loadPreferences();
+      if (active) setHiddenCards(new Set(prefs.hiddenCards));
+    };
+    void load();
+    const onPrefs = (e: Event) => {
+      const detail = (e as CustomEvent<PlayerPreferences>).detail;
+      if (detail) setHiddenCards(new Set(detail.hiddenCards));
+    };
+    window.addEventListener(PREFERENCES_UPDATED_EVENT, onPrefs);
+    window.addEventListener(PROFILE_UPDATED_EVENT, load);
+    return () => {
+      active = false;
+      window.removeEventListener(PREFERENCES_UPDATED_EVENT, onPrefs);
+      window.removeEventListener(PROFILE_UPDATED_EVENT, load);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -94,6 +120,8 @@ export default function Collection() {
     const query = search.trim().toLowerCase();
     const list = CARDS.filter((card) => {
       const copies = profile ? getCopies(profile, card.id) : 0;
+      // Carte jetée et pas encore ré-obtenue : elle a disparu de l'album.
+      if (copies === 0 && hiddenCards.has(card.id)) return false;
       if (rarityFilter !== "all" && card.rarete !== rarityFilter) return false;
       if (categoryFilter !== "all" && card.categorie !== categoryFilter) return false;
       if (ownershipFilter === "owned" && copies === 0) return false;
@@ -122,7 +150,14 @@ export default function Collection() {
       }
       return b.annee.localeCompare(a.annee);
     });
-  }, [profile, search, rarityFilter, categoryFilter, ownershipFilter, sortBy]);
+  }, [profile, search, rarityFilter, categoryFilter, ownershipFilter, sortBy, hiddenCards]);
+
+  // Nettoyage : une carte jetée qui a été ré-obtenue entre-temps redevient visible définitivement.
+  useEffect(() => {
+    if (!profile || hiddenCards.size === 0) return;
+    const reobtained = [...hiddenCards].filter((id) => getCopies(profile, id) > 0);
+    if (reobtained.length > 0) void unhideCards(reobtained);
+  }, [profile, hiddenCards]);
 
   const totalPages = Math.max(1, Math.ceil(filteredCards.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -148,6 +183,7 @@ export default function Collection() {
 
   const openModal = (card: Card) => {
     setSelectedCard(card);
+    setConfirmThrowAway(false);
     setKeepOne(true);
     setDiscardCount(1);
     setErrorMsg(null);
@@ -176,6 +212,35 @@ export default function Collection() {
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Impossible de défausser cette carte.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleThrowAway = async () => {
+    if (!profile || !selectedCard || isSaving) return;
+    const card = selectedCard;
+    setErrorMsg(null);
+    setFeedback(null);
+    setIsSaving(true);
+    try {
+      const { profile: saved } = await runProfileTransaction(profile, (latest) => ({
+        profile: throwAwayCard(latest, card.id),
+        result: null,
+      }));
+      await hideCard(card.id);
+      setProfile(saved);
+      window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
+      setSelectedCard(null);
+      setConfirmThrowAway(false);
+      setFeedback(`« ${card.nom} » a été jetée et a disparu de votre album. Elle réapparaîtra si vous la tirez à nouveau.`);
+      herrySay({
+        kind: "reaction",
+        mood: "sad",
+        text: `Adieu « ${card.nom} »… Savais-tu qu'une carte jetée n'est plus dans ta collection ? Parce que tu l'as jetée.`,
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Impossible de jeter cette carte.");
     } finally {
       setIsSaving(false);
     }
@@ -712,6 +777,46 @@ export default function Collection() {
               card={selectedCard}
               copies={selectedCopies > 0 ? selectedCopies : undefined}
             />
+
+            {selectedCopies > 0 && (
+              <div className="tw:mt-4 tw:rounded-xl tw:border tw:border-[var(--color-museum-crimson)]/40 tw:bg-[var(--color-museum-crimson)]/10 tw:p-4">
+                <p className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-white">
+                  Se débarrasser de cette carte
+                </p>
+                <p className="tw:mt-1 tw:text-xs tw:text-[var(--color-museum-muted)]">
+                  {selectedCopies > 1 ? `Les ${selectedCopies} exemplaires sont jetés` : "La carte est jetée"}, sans gain de
+                  coins. Elle disparaît de votre album jusqu&apos;à ce que vous la tiriez à nouveau.
+                </p>
+                {confirmThrowAway ? (
+                  <div className="tw:mt-3 tw:flex tw:flex-wrap tw:gap-2" role="group" aria-label="Confirmer la suppression de la carte">
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={() => void handleThrowAway()}
+                      className="btn tw:flex-1 tw:border tw:border-red-400 tw:bg-red-600 tw:text-xs tw:text-white tw:hover:bg-red-500"
+                    >
+                      Oui, jeter « {selectedCard.nom} »
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmThrowAway(false)}
+                      className="btn btn-secondary tw:text-xs"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => setConfirmThrowAway(true)}
+                    className="btn btn-secondary tw:mt-3 tw:w-full tw:text-xs"
+                  >
+                    🗑️ Jeter cette carte
+                  </button>
+                )}
+              </div>
+            )}
 
             {selectedCopies > 0 ? (
               <div className="tw:mt-4 tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/80 tw:p-4">

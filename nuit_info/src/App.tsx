@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from "react";
 import ProtectedRoute from "./auth/ProtectedRoute";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import Herry from "./components/Herry";
 
 const Home = lazy(() => import("./pages/Home"));
 const Exemple = lazy(() => import("./pages/Exemple"));
@@ -63,6 +64,7 @@ function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <Herry />
     </>
   );
 }
