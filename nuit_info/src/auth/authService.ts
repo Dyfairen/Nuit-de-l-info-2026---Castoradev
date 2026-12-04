@@ -30,7 +30,7 @@ async function applyPersistence(remember: boolean): Promise<void> {
 
 /** URL vers laquelle renvoient les e-mails Firebase (vérification, réinitialisation). */
 function actionCodeSettings() {
-  return { url: `${window.location.origin}/login`, handleCodeInApp: false };
+  return { url: `${window.location.origin}${import.meta.env.BASE_URL}login`, handleCodeInApp: false };
 }
 
 export async function signInWithEmail(email: string, password: string, remember: boolean): Promise<User | null> {

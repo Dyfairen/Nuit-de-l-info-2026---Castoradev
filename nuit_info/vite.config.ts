@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Permet de servir l'application sous un sous-chemin (ex. /<nomduprojet>/ sur GitHub Pages) tout en gardant / par défaut.
+  base: process.env.VITE_BASE_PATH ?? '/',
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',

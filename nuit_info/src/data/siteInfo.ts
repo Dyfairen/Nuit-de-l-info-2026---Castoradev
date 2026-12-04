@@ -23,7 +23,9 @@ export const SITE = {
 /** URL à partager : l'URL de production si elle est connue, sinon l'origine courante. */
 export function siteUrl(): string {
   if (SITE.url) return SITE.url;
-  return typeof window !== "undefined" ? window.location.origin : "";
+  if (typeof window === "undefined") return "";
+  const basePath = import.meta.env.BASE_URL.replace(/\/+$/, "");
+  return `${window.location.origin}${basePath}`;
 }
 
 export const PUBLISHER = {

@@ -95,7 +95,7 @@ function PageFallback() {
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ScrollToTop />
       <AudienceTracker />
       <Suspense fallback={<PageFallback />}>

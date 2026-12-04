@@ -106,12 +106,12 @@ const LEVELS: Record<HenriLevel, LevelConfig> = {
 };
 
 const MOOD_IMAGES: Record<HenriMood, string> = {
-  hello: "/henri/hello.webp",
-  happy: "/henri/happy.webp",
-  shock: "/henri/shock.webp",
-  sad: "/henri/grumpy.webp",
-  blep: "/henri/blep.webp",
-  peek: "/henri/peek.webp",
+  hello: `${import.meta.env.BASE_URL}henri/hello.webp`,
+  happy: `${import.meta.env.BASE_URL}henri/happy.webp`,
+  shock: `${import.meta.env.BASE_URL}henri/shock.webp`,
+  sad: `${import.meta.env.BASE_URL}henri/grumpy.webp`,
+  blep: `${import.meta.env.BASE_URL}henri/blep.webp`,
+  peek: `${import.meta.env.BASE_URL}henri/peek.webp`,
 };
 
 type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
