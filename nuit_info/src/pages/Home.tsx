@@ -275,7 +275,7 @@ export default function Home() {
         <p className="tw:mx-auto tw:mt-3 tw:max-w-xl tw:text-[var(--color-museum-muted)]">
           Jeu gratuit et fictif, sans publicité ni traceur. Votre collection est sauvegardée en base de données, et vous pouvez
           supprimer votre profil à tout moment depuis les{" "}
-          <Link to="/mentions-legales#donnees" className="tw:text-[var(--color-museum-accent-light)]">
+          <Link to="/confidentialite#droits" className="tw:text-[var(--color-museum-accent-light)]">
             mentions légales
           </Link>
           .

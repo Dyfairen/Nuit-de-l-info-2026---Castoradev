@@ -11,6 +11,9 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_AUTH_EMULATOR_URL?: string;
   /** Origine de l'API backend autorisée à recevoir le jeton (ex. https://api.exemple.fr). */
   readonly VITE_API_URL?: string;
+  readonly VITE_FIREBASE_FIRESTORE_EMULATOR_HOST?: string;
+  /** URL publique de production du site (boutons de partage, mentions légales). */
+  readonly VITE_SITE_URL?: string;
 }
 
 interface ImportMeta {

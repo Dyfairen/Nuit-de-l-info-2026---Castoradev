@@ -1,0 +1,121 @@
+{
+  "url": "http://localhost:4173",
+  "date": "2026-12-04T03:29:08",
+  "jour": "2026-12-04",
+  "etapes": [
+    {
+      "nom": "Première visite sans aucun clic (accueil, mentions, confidentialité, statistiques)",
+      "cookies_navigateur": [],
+      "stockage": {
+        "localStorage": [],
+        "sessionStorage": [],
+        "indexedDB": [
+          "firebase-heartbeat-database",
+          "firebaseLocalStorageDb"
+        ],
+        "documentCookie": ""
+      },
+      "iframes_tierces": [],
+      "scripts_tiers": [],
+      "hotes_contactes": {
+        "localhost": {
+          "categorie": "site / émulateur local",
+          "requetes": 83,
+          "types": [
+            "document",
+            "font",
+            "image",
+            "script",
+            "stylesheet"
+          ]
+        },
+        "firestore.googleapis.com": {
+          "categorie": "Firebase (sous-traitant)",
+          "requetes": 56,
+          "types": [
+            "fetch",
+            "ping"
+          ]
+        },
+        "thumb.wikimedia.org": {
+          "categorie": "Wikimedia (images, sans cookie)",
+          "requetes": 5,
+          "types": [
+            "image"
+          ]
+        },
+        "upload.wikimedia.org": {
+          "categorie": "Wikimedia (images, sans cookie)",
+          "requetes": 3,
+          "types": [
+            "image"
+          ]
+        }
+      },
+      "set_cookie_recus_et_ignores": [],
+      "liens_de_partage": [
+        {
+          "label": "Partager sur X (nouvel onglet)",
+          "href": "https://twitter.com/intent/tweet?text=Viens%20collectionner%20les%20r%C3%A9ussites%20de%20l%27Humanit%C3%A9%20au%20Mus%C3%A9e%20des%20castordevs%20!&url=http%3A%2F%2Flocalhost%3A4173%2F",
+          "rel": "noopener noreferrer nofollow"
+        },
+        {
+          "label": "Partager sur Bluesky (nouvel onglet)",
+          "href": "https://bsky.app/intent/compose?text=Viens%20collectionner%20les%20r%C3%A9ussites%20de%20l%27Humanit%C3%A9%20au%20Mus%C3%A9e%20des%20castordevs%20!%20http%3A%2F%2Flocalhost%3A4173%2F",
+          "rel": "noopener noreferrer nofollow"
+        },
+        {
+          "label": "Partager sur LinkedIn (nouvel onglet)",
+          "href": "https://www.linkedin.com/sharing/share-offsite/?url=http%3A%2F%2Flocalhost%3A4173%2F",
+          "rel": "noopener noreferrer nofollow"
+        },
+        {
+          "label": "Partager sur Facebook (nouvel onglet)",
+          "href": "https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%3A4173%2F",
+          "rel": "noopener noreferrer nofollow"
+        },
+        {
+          "label": "Partager sur WhatsApp (nouvel onglet)",
+          "href": "https://wa.me/?text=Viens%20collectionner%20les%20r%C3%A9ussites%20de%20l%27Humanit%C3%A9%20au%20Mus%C3%A9e%20des%20castordevs%20!%20http%3A%2F%2Flocalhost%3A4173%2F",
+          "rel": "noopener noreferrer nofollow"
+        }
+      ],
+      "compteurs_avant": {
+        "erreur": "HTTP Error 403: Forbidden"
+      },
+      "compteurs_apres": {
+        "erreur": "HTTP Error 403: Forbidden"
+      }
+    },
+    {
+      "nom": "Refus en un clic puis 4 pages visitées",
+      "stockage": {
+        "localStorage": [
+          "castordevs:v1:audience-optout"
+        ],
+        "sessionStorage": [],
+        "indexedDB": [
+          "firebase-heartbeat-database",
+          "firebaseLocalStorageDb"
+        ],
+        "documentCookie": ""
+      },
+      "cookies_navigateur": [],
+      "compteurs_avant": {
+        "erreur": "HTTP Error 403: Forbidden"
+      },
+      "compteurs_apres": {
+        "erreur": "HTTP Error 403: Forbidden"
+      }
+    },
+    {
+      "nom": "Navigateur envoyant Global Privacy Control",
+      "compteurs_avant": {
+        "erreur": "HTTP Error 403: Forbidden"
+      },
+      "compteurs_apres": {
+        "erreur": "HTTP Error 403: Forbidden"
+      }
+    }
+  ]
+}

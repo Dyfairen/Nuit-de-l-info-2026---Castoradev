@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import ShareButtons from "./ShareButtons";
 
 interface FooterLink {
   label: string;
@@ -15,8 +16,9 @@ const QUICK_LINKS: FooterLink[] = [
 
 const LEGAL_LINKS: FooterLink[] = [
   { label: "Mentions légales", to: "/mentions-legales" },
-  { label: "Données & RGPD", to: "/mentions-legales#donnees" },
-  { label: "Cookies & Traceurs", to: "/mentions-legales#cookies" },
+  { label: "Politique de confidentialité", to: "/confidentialite" },
+  { label: "Cookies & mesure d'audience", to: "/confidentialite#traceurs" },
+  { label: "Statistiques publiques", to: "/statistiques" },
   { label: "Jeu fictif & Probabilités", to: "/mentions-legales#jeu-responsable" },
 ];
 
@@ -43,8 +45,9 @@ export default function Footer() {
             </p>
             <p className="tw:mt-3 tw:inline-flex tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-[var(--color-museum-emerald)]/30 tw:bg-[var(--color-museum-emerald)]/10 tw:px-3 tw:py-1 tw:text-xs tw:font-semibold tw:text-[var(--color-museum-emerald)]">
               <span aria-hidden="true">●</span>
-              Conforme by design · Zéro traceur · 100 % gratuit
+              Conforme by design · Zéro cookie · 100 % gratuit
             </p>
+            <ShareButtons className="tw:mt-5" compact />
           </div>
 
           {/* Navigation */}

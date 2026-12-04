@@ -26,6 +26,8 @@ export default function CardVisual({
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
+        // Requête CORS sans identifiants : Wikimedia ne reçoit ni ne dépose aucun cookie (aucun traceur tiers).
+        crossOrigin="anonymous"
         onError={() => setFailedUrl(card.imageUrl ?? null)}
         className={imgClassName}
       />

@@ -23,9 +23,19 @@ import {
   type Profile,
 } from "../store/profile";
 import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
+import ShareButtons from "../components/ShareButtons";
+import { RARITIES } from "../data/rarities";
+import type { Card } from "../data/types";
 
 type RevealPhase = "idle" | "opening" | "revealed";
 
+
+/** Texte de partage : la meilleure carte du tirage (aucune donnée de compte n'est partagée). */
+function shareTextFor(cards: readonly Card[]): string {
+  const best = [...cards].sort((a, b) => RARITIES[b.rarete].ordre - RARITIES[a.rarete].ordre)[0];
+  if (!best) return "J'ouvre des boosters au Musée des réussites de l'Humanité !";
+  return `J'ai tiré « ${best.nom} » (${RARITIES[best.rarete].label}) au Musée des réussites de l'Humanité ! Et toi ?`;
+}
 
 export default function Gacha() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -204,7 +214,7 @@ export default function Gacha() {
               tirages et votre collection sont sauvegardés dans votre base de données dédiée, sans
               traceur publicitaire.{" "}
               <Link
-                to="/mentions-legales#donnees"
+                to="/confidentialite#droits"
                 className="tw:font-semibold tw:text-[var(--color-museum-accent-light)] tw:underline"
               >
                 En savoir plus
@@ -433,6 +443,13 @@ export default function Gacha() {
                       </Link>
                     </div>
                   </div>
+
+                  <ShareButtons
+                    title="Partager ce tirage"
+                    text={shareTextFor(lastOutcome.cards.map((entry) => entry.card))}
+                    path="/gacha"
+                    className="tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/80 tw:p-4"
+                  />
                 </div>
               )}
 

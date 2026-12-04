@@ -442,9 +442,22 @@ export async function getCurrentProfile(): Promise<Profile | null> {
   return ensureProfile(user);
 }
 
+/** Minimisation (RGPD) : à la déconnexion, on efface aussi les copies locales du profil et des préférences. */
+function clearLocalAccountCache(): void {
+  try {
+    localStorage.removeItem(PROFILES_KEY);
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith("castordevs:v1:preferences:")) localStorage.removeItem(key);
+    }
+  } catch {
+    // stockage indisponible : rien à effacer
+  }
+}
+
 export async function logout(): Promise<void> {
   clearDevSessionAccount();
   if (auth) await signOut(auth);
+  clearLocalAccountCache();
 }
 
 export async function saveProfile(profile: Profile): Promise<Profile> {

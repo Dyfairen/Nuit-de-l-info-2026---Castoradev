@@ -9,7 +9,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "import:cards": "node scripts/import-wikimaster.mjs",
-    "seed:firebase": "node scripts/seed-firebase.mjs"
+    "seed:firebase": "node scripts/seed-firebase.mjs",
+    "test:audience-rules": "node scripts/test-audience-rules.mjs",
+    "conformite:audit": "python3 scripts/audit-traceurs.py",
+    "conformite:pdf": "python3 scripts/generate-conformite-pdf.py"
   },
   "dependencies": {
     "@types/three": "^0.187.0",

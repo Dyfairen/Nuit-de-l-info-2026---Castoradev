@@ -1,0 +1,113 @@
+{
+  "day": "2026-12-04",
+  "results": [
+    {
+      "name": "Première page vue du jour (création avec +1)",
+      "expected": "autorisé",
+      "outcome": "autorisé",
+      "ok": true
+    },
+    {
+      "name": "Page vue suivante (+1 sur total et v_gacha)",
+      "expected": "autorisé",
+      "outcome": "autorisé",
+      "ok": true
+    },
+    {
+      "name": "Clic sur un bouton de partage (+1 sur s_bluesky)",
+      "expected": "autorisé",
+      "outcome": "autorisé",
+      "ok": true
+    },
+    {
+      "name": "Lecture publique des compteurs (sans compte)",
+      "expected": "autorisé",
+      "outcome": "autorisé",
+      "ok": true
+    },
+    {
+      "name": "Gonfler un compteur (total = 1 000 000)",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Incrément de +2",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Décrément (-1)",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Ajouter une donnée personnelle (champ ip)",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Ajouter un identifiant de visiteur (champ uid)",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Repousser la suppression (expireAt dans 10 ans)",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Modifier 4 compteurs d'un coup",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Supprimer les statistiques",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Écrire dans un jour passé (2025-01-01)",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Créer un jour avec une conservation de 10 ans",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Créer un document avec un texte libre",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    },
+    {
+      "name": "Écrire dans une autre collection (visiteurs)",
+      "expected": "refusé",
+      "outcome": "refusé",
+      "ok": true
+    }
+  ],
+  "finalDoc": {
+    "expireAt": "2029-01-04T00:00:00.000Z",
+    "day": "2026-12-04",
+    "v_statistiques": 8,
+    "v_mentions": 5,
+    "v_confidentialite": 13,
+    "v_accueil": 8,
+    "visites": 26,
+    "total": 36,
+    "v_gacha": 2,
+    "s_bluesky": 2
+  }
+}

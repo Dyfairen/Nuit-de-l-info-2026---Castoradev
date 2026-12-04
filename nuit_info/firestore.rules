@@ -211,6 +211,63 @@ service cloud.firestore {
       allow create, update: if false;
     }
 
+    // 5. Mesure d'audience maison (`audience/{AAAA-MM-JJ}`) : compteurs agrégés et anonymes.
+    // Lecture publique (page /statistiques, accès du jury). Écriture : uniquement des +1 sur des
+    // clés connues, pour le jour courant ; aucune donnée personnelle ne peut y être stockée.
+    function audienceCounterKeys() {
+      return [
+        'total', 'visites',
+        'v_accueil', 'v_gacha', 'v_casino', 'v_collection', 'v_connexion', 'v_inscription',
+        'v_mentions', 'v_confidentialite', 'v_statistiques', 'v_autre',
+        's_x', 's_bluesky', 's_linkedin', 's_facebook', 's_whatsapp', 's_copie', 's_natif'
+      ];
+    }
+
+    // Le document du jour J ne peut être écrit qu'entre J-1 et J+1 (marge de fuseaux horaires).
+    function isAudienceDayNow(day) {
+      let d = timestamp.date(int(day[0:4]), int(day[5:7]), int(day[8:10]));
+      return request.time > d - duration.value(1, 'd') && request.time < d + duration.value(2, 'd');
+    }
+
+    // Conservation 25 mois maximum : expireAt doit tomber entre 24 et 26 mois après le jour.
+    function validAudienceExpiry(day) {
+      let d = timestamp.date(int(day[0:4]), int(day[5:7]), int(day[8:10]));
+      return request.resource.data.expireAt is timestamp
+        && request.resource.data.expireAt > d + duration.value(730, 'd')
+        && request.resource.data.expireAt < d + duration.value(792, 'd');
+    }
+
+    function audienceIncOk(key) {
+      return !(key in request.resource.data.diff(resource.data).affectedKeys())
+        || request.resource.data[key] == resource.data.get(key, 0) + 1;
+    }
+
+    match /audience/{day} {
+      allow read: if true;
+
+      allow create: if day.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && isAudienceDayNow(day)
+        && request.resource.data.day == day
+        && validAudienceExpiry(day)
+        && request.resource.data.keys().hasOnly(audienceCounterKeys().concat(['day', 'expireAt']))
+        && request.resource.data.keys().size() <= 5
+        && request.resource.data.values().hasOnly([day, request.resource.data.expireAt, 1]);
+
+      allow update: if isAudienceDayNow(day)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(audienceCounterKeys())
+        && request.resource.data.diff(resource.data).affectedKeys().size() <= 3
+        && audienceIncOk('total') && audienceIncOk('visites')
+        && audienceIncOk('v_accueil') && audienceIncOk('v_gacha') && audienceIncOk('v_casino')
+        && audienceIncOk('v_collection') && audienceIncOk('v_connexion') && audienceIncOk('v_inscription')
+        && audienceIncOk('v_mentions') && audienceIncOk('v_confidentialite')
+        && audienceIncOk('v_statistiques') && audienceIncOk('v_autre')
+        && audienceIncOk('s_x') && audienceIncOk('s_bluesky') && audienceIncOk('s_linkedin')
+        && audienceIncOk('s_facebook') && audienceIncOk('s_whatsapp') && audienceIncOk('s_copie')
+        && audienceIncOk('s_natif');
+
+      allow delete: if false;
+    }
+
     // Tout le reste est refusé par défaut.
     match /{document=**} {
       allow read, write: if false;

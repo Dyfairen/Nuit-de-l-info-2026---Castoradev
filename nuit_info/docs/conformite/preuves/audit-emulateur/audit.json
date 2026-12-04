@@ -1,0 +1,173 @@
+{
+  "url": "http://localhost:5173",
+  "date": "2026-12-04T03:25:39",
+  "jour": "2026-12-04",
+  "etapes": [
+    {
+      "nom": "Première visite sans aucun clic (accueil, mentions, confidentialité, statistiques)",
+      "cookies_navigateur": [],
+      "stockage": {
+        "localStorage": [
+          "devframes-color-scheme",
+          "devframes-dock-state",
+          "devframes-locale"
+        ],
+        "sessionStorage": [
+          "devframes-dock-session"
+        ],
+        "indexedDB": [
+          "firebase-heartbeat-database",
+          "firebaseLocalStorageDb"
+        ],
+        "documentCookie": ""
+      },
+      "iframes_tierces": [],
+      "scripts_tiers": [],
+      "hotes_contactes": {
+        "localhost": {
+          "categorie": "site / émulateur local",
+          "requetes": 390,
+          "types": [
+            "document",
+            "fetch",
+            "font",
+            "image",
+            "script"
+          ]
+        },
+        "127.0.0.1": {
+          "categorie": "site / émulateur local",
+          "requetes": 24,
+          "types": [
+            "fetch"
+          ]
+        },
+        "thumb.wikimedia.org": {
+          "categorie": "Wikimedia (images, sans cookie)",
+          "requetes": 5,
+          "types": [
+            "image"
+          ]
+        },
+        "upload.wikimedia.org": {
+          "categorie": "Wikimedia (images, sans cookie)",
+          "requetes": 3,
+          "types": [
+            "image"
+          ]
+        }
+      },
+      "set_cookie_recus_et_ignores": [],
+      "liens_de_partage": [
+        {
+          "label": "Partager sur X (nouvel onglet)",
+          "href": "https://twitter.com/intent/tweet?text=Viens%20collectionner%20les%20r%C3%A9ussites%20de%20l%27Humanit%C3%A9%20au%20Mus%C3%A9e%20des%20castordevs%20!&url=http%3A%2F%2Flocalhost%3A5173%2F",
+          "rel": "noopener noreferrer nofollow"
+        },
+        {
+          "label": "Partager sur Bluesky (nouvel onglet)",
+          "href": "https://bsky.app/intent/compose?text=Viens%20collectionner%20les%20r%C3%A9ussites%20de%20l%27Humanit%C3%A9%20au%20Mus%C3%A9e%20des%20castordevs%20!%20http%3A%2F%2Flocalhost%3A5173%2F",
+          "rel": "noopener noreferrer nofollow"
+        },
+        {
+          "label": "Partager sur LinkedIn (nouvel onglet)",
+          "href": "https://www.linkedin.com/sharing/share-offsite/?url=http%3A%2F%2Flocalhost%3A5173%2F",
+          "rel": "noopener noreferrer nofollow"
+        },
+        {
+          "label": "Partager sur Facebook (nouvel onglet)",
+          "href": "https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%3A5173%2F",
+          "rel": "noopener noreferrer nofollow"
+        },
+        {
+          "label": "Partager sur WhatsApp (nouvel onglet)",
+          "href": "https://wa.me/?text=Viens%20collectionner%20les%20r%C3%A9ussites%20de%20l%27Humanit%C3%A9%20au%20Mus%C3%A9e%20des%20castordevs%20!%20http%3A%2F%2Flocalhost%3A5173%2F",
+          "rel": "noopener noreferrer nofollow"
+        }
+      ],
+      "compteurs_avant": {
+        "v_gacha": 1,
+        "s_bluesky": 1,
+        "v_accueil": 6,
+        "v_mentions": 3,
+        "v_statistiques": 6,
+        "total": 25,
+        "v_confidentialite": 9,
+        "visites": 16
+      },
+      "compteurs_apres": {
+        "v_gacha": 1,
+        "s_bluesky": 1,
+        "v_accueil": 7,
+        "v_mentions": 4,
+        "v_confidentialite": 11,
+        "total": 31,
+        "v_statistiques": 8,
+        "visites": 22
+      }
+    },
+    {
+      "nom": "Refus en un clic puis 4 pages visitées",
+      "stockage": {
+        "localStorage": [
+          "devframes-color-scheme",
+          "castordevs:v1:audience-optout",
+          "devframes-dock-state",
+          "devframes-locale"
+        ],
+        "sessionStorage": [
+          "devframes-dock-session"
+        ],
+        "indexedDB": [
+          "firebase-heartbeat-database",
+          "firebaseLocalStorageDb"
+        ],
+        "documentCookie": ""
+      },
+      "cookies_navigateur": [],
+      "compteurs_avant": {
+        "v_gacha": 1,
+        "s_bluesky": 1,
+        "v_accueil": 7,
+        "v_mentions": 4,
+        "v_statistiques": 8,
+        "total": 32,
+        "v_confidentialite": 12,
+        "visites": 23
+      },
+      "compteurs_apres": {
+        "v_gacha": 1,
+        "s_bluesky": 1,
+        "v_accueil": 7,
+        "v_mentions": 4,
+        "v_statistiques": 8,
+        "total": 32,
+        "v_confidentialite": 12,
+        "visites": 23
+      }
+    },
+    {
+      "nom": "Navigateur envoyant Global Privacy Control",
+      "compteurs_avant": {
+        "v_gacha": 1,
+        "s_bluesky": 1,
+        "v_accueil": 7,
+        "v_mentions": 4,
+        "v_statistiques": 8,
+        "total": 32,
+        "v_confidentialite": 12,
+        "visites": 23
+      },
+      "compteurs_apres": {
+        "v_gacha": 1,
+        "s_bluesky": 1,
+        "v_accueil": 7,
+        "v_mentions": 4,
+        "v_statistiques": 8,
+        "total": 32,
+        "v_confidentialite": 12,
+        "visites": 23
+      }
+    }
+  ]
+}

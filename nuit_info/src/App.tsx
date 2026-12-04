@@ -4,6 +4,7 @@ import ProtectedRoute from "./auth/ProtectedRoute";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Henri from "./components/Henri";
+import { trackPageView } from "./lib/audience";
 
 const Home = lazy(() => import("./pages/Home"));
 const Exemple = lazy(() => import("./pages/Exemple"));
@@ -11,9 +12,20 @@ const Gacha = lazy(() => import("./pages/Gacha"));
 const Casino = lazy(() => import("./pages/Casino"));
 const Collection = lazy(() => import("./pages/Collection"));
 const MentionsLegales = lazy(() => import("./pages/MentionsLegales"));
+const Confidentialite = lazy(() => import("./pages/Confidentialite"));
+const Statistiques = lazy(() => import("./pages/Statistiques"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Login = lazy(() => import("./pages/Login"));
 const SignUp = lazy(() => import("./pages/SignUp"));
+
+/** Mesure d'audience anonyme : +1 sur le compteur de la page affichée (voir src/lib/audience.ts). */
+function AudienceTracker() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    trackPageView(pathname);
+  }, [pathname]);
+  return null;
+}
 
 function ScrollToTop() {
   const location = useLocation();
@@ -85,6 +97,7 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <AudienceTracker />
       <Suspense fallback={<PageFallback />}>
         <Routes>
           {/* Pages existantes : affichées avec le header et le footer */}
@@ -92,6 +105,8 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/exemple" element={<Exemple />} />
             <Route path="/mentions-legales" element={<MentionsLegales />} />
+            <Route path="/confidentialite" element={<Confidentialite />} />
+            <Route path="/statistiques" element={<Statistiques />} />
             <Route path="/login" element={<Login />} />
             <Route path="/inscription" element={<SignUp />} />
             {/* Pages réservées aux utilisateurs authentifiés */}

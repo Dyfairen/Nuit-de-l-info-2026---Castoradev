@@ -86,7 +86,7 @@ export default function AccountModal({ profile, onClose, onDeleted }: AccountMod
                 Conformément au RGPD, vous pouvez demander la suppression complète de votre compte,
                 de vos coins et de votre collection à tout moment.{" "}
                 <Link
-                  to="/mentions-legales#donnees"
+                  to="/confidentialite#droits"
                   onClick={onClose}
                   className="tw:font-semibold tw:text-[var(--color-museum-accent-light)] tw:underline"
                 >

@@ -276,8 +276,12 @@ export default function SignUp() {
                 <Link to="/mentions-legales" className="form-link" target="_blank" rel="noopener noreferrer">
                   mentions légales
                 </Link>{" "}
-                et j&apos;accepte que mon adresse e-mail soit traitée par Firebase (Google) uniquement pour
-                gérer mon compte.
+                et la{" "}
+                <Link to="/confidentialite" className="form-link" target="_blank" rel="noopener noreferrer">
+                  politique de confidentialité
+                </Link>{" "}
+                : mon e-mail et ma collection sont traités par Firebase (Google) uniquement pour gérer mon
+                compte de jeu.
               </span>
             </label>
             {fieldErrors.consent && (
