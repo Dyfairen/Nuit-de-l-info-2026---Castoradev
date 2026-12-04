@@ -1,8 +1,8 @@
 // Persistance des profils : seul module qui touche au stockage.
 // L'identité est gérée par Firebase Auth (UID) et les données sont persistées dans Cloud Firestore
 // sur deux collections distinctes :
-// - `users/{uid}` : données utilisateur (id, pseudo, role, points, lastGachaPullAt, createdAt, updatedAt)
-// - `collections/{uid}` : collection de cartes possédées (userId, cards, totalCards, uniqueCards, updatedAt)
+// - `users/{uid}` : données utilisateur (id, pseudo, role, coins, gachaPulls, gachaRechargeAt, createdAt, updatedAt)
+// - `collections/{uid}` : collection de cartes possédées (userId, cards, totalCards, uniqueCards, duplicateCards, updatedAt)
 // avec un cache localStorage en repli hors-ligne.
 
 import { signOut, type User } from "firebase/auth";
@@ -15,7 +15,14 @@ import {
 } from "../auth/devAccounts";
 import { auth, db, FIRESTORE_COLLECTIONS } from "../lib/firebase";
 import { getCard } from "../data/cards";
-import { createProfile, type Profile, type UserRole } from "./profile";
+import {
+  createProfile,
+  GACHA_MAX_PULLS,
+  getGachaState,
+  STARTING_COINS,
+  type Profile,
+  type UserRole,
+} from "./profile";
 
 const PROFILES_KEY = "castordevs:v1:profiles";
 const LEGACY_PROFILES_COLLECTION = "profiles";
@@ -27,8 +34,9 @@ export interface FirestoreUserDoc {
   id: string;
   pseudo: string;
   role: UserRole;
-  points: number;
-  lastGachaPullAt: number | null;
+  coins: number;
+  gachaPulls: number;
+  gachaRechargeAt: number | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -38,6 +46,7 @@ export interface FirestoreUserCollectionDoc {
   cards: Record<string, number>;
   totalCards: number;
   uniqueCards: number;
+  duplicateCards: number;
   updatedAt: number;
 }
 
@@ -55,46 +64,116 @@ function isCollectionMap(value: unknown): value is Record<string, number> {
   );
 }
 
-function isProfile(value: unknown): value is Profile {
-  if (typeof value !== "object" || value === null) return false;
+function parseProfile(value: unknown): Profile | null {
+  if (typeof value !== "object" || value === null) return null;
   const p = value as Record<string, unknown>;
-  return (
-    typeof p.id === "string" &&
-    typeof p.pseudo === "string" &&
-    (p.role === undefined || isUserRole(p.role)) &&
-    typeof p.points === "number" &&
-    (p.lastGachaPullAt === null || typeof p.lastGachaPullAt === "number") &&
-    isCollectionMap(p.collection) &&
-    typeof p.createdAt === "number"
-  );
+  if (
+    typeof p.id !== "string" ||
+    typeof p.pseudo !== "string" ||
+    (p.role !== undefined && !isUserRole(p.role)) ||
+    !isCollectionMap(p.collection) ||
+    typeof p.createdAt !== "number"
+  ) {
+    return null;
+  }
+
+  const rawCoins = typeof p.coins === "number" ? p.coins : typeof p.points === "number" ? p.points : null;
+  if (rawCoins === null || !Number.isFinite(rawCoins) || rawCoins < 0) return null;
+
+  const gachaPulls =
+    typeof p.gachaPulls === "number" && Number.isInteger(p.gachaPulls)
+      ? Math.max(0, Math.min(GACHA_MAX_PULLS, p.gachaPulls))
+      : GACHA_MAX_PULLS;
+
+  const gachaRechargeAt =
+    gachaPulls >= GACHA_MAX_PULLS
+      ? null
+      : typeof p.gachaRechargeAt === "number"
+        ? p.gachaRechargeAt
+        : null;
+
+  return {
+    id: p.id,
+    pseudo: p.pseudo,
+    role: (p.role as UserRole | undefined) ?? "user",
+    coins: Math.floor(rawCoins),
+    gachaPulls,
+    gachaRechargeAt,
+    collection: normalizeCollectionMap(p.collection),
+    createdAt: p.createdAt,
+  };
 }
 
-function isUserDoc(value: unknown): value is FirestoreUserDoc {
-  if (typeof value !== "object" || value === null) return false;
+interface ParsedUserDocResult {
+  doc: FirestoreUserDoc;
+  needsMigration: boolean;
+}
+
+function parseFirestoreUserDoc(value: unknown): ParsedUserDocResult | null {
+  if (typeof value !== "object" || value === null) return null;
   const u = value as Record<string, unknown>;
-  return (
-    typeof u.id === "string" &&
-    typeof u.pseudo === "string" &&
-    isUserRole(u.role) &&
-    typeof u.points === "number" &&
-    Number.isInteger(u.points) &&
-    u.points >= 0 &&
-    (u.lastGachaPullAt === null || typeof u.lastGachaPullAt === "number") &&
-    typeof u.createdAt === "number" &&
-    typeof u.updatedAt === "number"
-  );
+  if (
+    typeof u.id !== "string" ||
+    typeof u.pseudo !== "string" ||
+    !isUserRole(u.role) ||
+    typeof u.createdAt !== "number" ||
+    typeof u.updatedAt !== "number"
+  ) {
+    return null;
+  }
+
+  const hasNewCoins = typeof u.coins === "number" && Number.isInteger(u.coins) && u.coins >= 0;
+  const hasLegacyPoints = typeof u.points === "number" && Number.isInteger(u.points) && u.points >= 0;
+  if (!hasNewCoins && !hasLegacyPoints) return null;
+
+  const hasNewPulls =
+    typeof u.gachaPulls === "number" &&
+    Number.isInteger(u.gachaPulls) &&
+    u.gachaPulls >= 0 &&
+    u.gachaPulls <= GACHA_MAX_PULLS &&
+    (u.gachaRechargeAt === null || typeof u.gachaRechargeAt === "number");
+
+  const coins = hasNewCoins ? (u.coins as number) : (u.points as number);
+  const gachaPulls = hasNewPulls ? (u.gachaPulls as number) : GACHA_MAX_PULLS;
+  const gachaRechargeAt = hasNewPulls && gachaPulls < GACHA_MAX_PULLS ? (u.gachaRechargeAt as number | null) : null;
+
+  return {
+    doc: {
+      id: u.id,
+      pseudo: u.pseudo,
+      role: u.role,
+      coins,
+      gachaPulls,
+      gachaRechargeAt,
+      createdAt: u.createdAt,
+      updatedAt: u.updatedAt,
+    },
+    needsMigration: !hasNewCoins || !hasNewPulls,
+  };
 }
 
-function isUserCollectionDoc(value: unknown): value is FirestoreUserCollectionDoc {
-  if (typeof value !== "object" || value === null) return false;
+interface ParsedCollectionDocResult {
+  cards: Record<string, number>;
+  needsMigration: boolean;
+}
+
+function parseFirestoreCollectionDoc(value: unknown): ParsedCollectionDocResult | null {
+  if (typeof value !== "object" || value === null) return null;
   const c = value as Record<string, unknown>;
-  return (
-    typeof c.userId === "string" &&
-    isCollectionMap(c.cards) &&
-    typeof c.totalCards === "number" &&
-    typeof c.uniqueCards === "number" &&
-    typeof c.updatedAt === "number"
-  );
+  if (
+    typeof c.userId !== "string" ||
+    !isCollectionMap(c.cards) ||
+    typeof c.totalCards !== "number" ||
+    typeof c.uniqueCards !== "number" ||
+    typeof c.updatedAt !== "number"
+  ) {
+    return null;
+  }
+  const hasDuplicateCount = typeof c.duplicateCards === "number" && Number.isInteger(c.duplicateCards);
+  return {
+    cards: normalizeCollectionMap(c.cards),
+    needsMigration: !hasDuplicateCount,
+  };
 }
 
 export function normalizeCollectionMap(collection: Record<string, number>): Record<string, number> {
@@ -107,14 +186,25 @@ export function normalizeCollectionMap(collection: Record<string, number>): Reco
   return normalized;
 }
 
-export function toFirestoreUserDoc(profile: Profile, now = Date.now()): FirestoreUserDoc {
+export function normalizeGachaRecharge(profile: Profile, now = Date.now()): Profile {
+  const state = getGachaState(profile, now);
   return {
-    id: profile.id,
-    pseudo: profile.pseudo,
-    role: profile.role ?? "user",
-    points: profile.points,
-    lastGachaPullAt: profile.lastGachaPullAt,
-    createdAt: profile.createdAt,
+    ...profile,
+    gachaPulls: state.availablePulls,
+    gachaRechargeAt: state.effectiveAnchor,
+  };
+}
+
+export function toFirestoreUserDoc(profile: Profile, now = Date.now()): FirestoreUserDoc {
+  const normalizedGacha = normalizeGachaRecharge(profile, now);
+  return {
+    id: normalizedGacha.id,
+    pseudo: normalizedGacha.pseudo,
+    role: normalizedGacha.role ?? "user",
+    coins: Math.max(0, Math.floor(normalizedGacha.coins ?? STARTING_COINS)),
+    gachaPulls: normalizedGacha.gachaPulls,
+    gachaRechargeAt: normalizedGacha.gachaRechargeAt,
+    createdAt: normalizedGacha.createdAt,
     updatedAt: now,
   };
 }
@@ -123,11 +213,13 @@ export function toFirestoreUserCollectionDoc(profile: Profile, now = Date.now())
   const cards = normalizeCollectionMap(profile.collection);
   const counts = Object.values(cards);
   const totalCards = counts.reduce((sum, n) => sum + n, 0);
+  const uniqueCards = counts.length;
   return {
     userId: profile.id,
     cards,
     totalCards,
-    uniqueCards: counts.length,
+    uniqueCards,
+    duplicateCards: Math.max(0, totalCards - uniqueCards),
     updatedAt: now,
   };
 }
@@ -148,8 +240,9 @@ function readLocalProfiles(): ProfileMap {
     if (typeof parsed !== "object" || parsed === null) return {};
     const result: ProfileMap = {};
     for (const [id, value] of Object.entries(parsed)) {
-      if (isProfile(value)) {
-        result[id] = { ...value, role: value.role ?? "user" };
+      const parsedProfile = parseProfile(value);
+      if (parsedProfile) {
+        result[id] = parsedProfile;
       }
     }
     return result;
@@ -209,29 +302,30 @@ export async function ensureProfile(user: User, pseudo?: string): Promise<Profil
       const collectionRef = doc(db, FIRESTORE_COLLECTIONS.collections, user.uid);
       const [userSnap, collectionSnap] = await Promise.all([getDoc(userRef), getDoc(collectionRef)]);
 
-      if (userSnap.exists() && isUserDoc(userSnap.data())) {
-        const userDoc = userSnap.data() as FirestoreUserDoc;
-        const hasCollectionDoc = collectionSnap.exists() && isUserCollectionDoc(collectionSnap.data());
-        const cards = hasCollectionDoc
-          ? normalizeCollectionMap((collectionSnap.data() as FirestoreUserCollectionDoc).cards)
-          : normalizeCollectionMap(localExisting?.collection ?? {});
+      const parsedUser = userSnap.exists() ? parseFirestoreUserDoc(userSnap.data()) : null;
+      if (parsedUser) {
+        const userDoc = parsedUser.doc;
+        const parsedCollection = collectionSnap.exists() ? parseFirestoreCollectionDoc(collectionSnap.data()) : null;
+        const hasCollectionDoc = parsedCollection !== null;
+        const cards = parsedCollection ? parsedCollection.cards : normalizeCollectionMap(localExisting?.collection ?? {});
 
-        let profile: Profile = {
+        let profile: Profile = normalizeGachaRecharge({
           id: userDoc.id,
           pseudo: userDoc.pseudo,
           role: userDoc.role,
-          points: userDoc.points,
-          lastGachaPullAt: userDoc.lastGachaPullAt,
+          coins: userDoc.coins,
+          gachaPulls: userDoc.gachaPulls,
+          gachaRechargeAt: userDoc.gachaRechargeAt,
           collection: cards,
           createdAt: userDoc.createdAt,
-        };
+        });
 
         const needsPseudoUpdate = Boolean(desiredPseudo && profile.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo));
         if (needsPseudoUpdate && desiredPseudo) {
           profile = { ...profile, pseudo: desiredPseudo };
         }
 
-        if (needsPseudoUpdate || !hasCollectionDoc) {
+        if (needsPseudoUpdate || !hasCollectionDoc || parsedUser.needsMigration || parsedCollection?.needsMigration) {
           await writeProfileToFirestore(db, profile);
         }
 
@@ -242,7 +336,7 @@ export async function ensureProfile(user: User, pseudo?: string): Promise<Profil
       // Migration douce depuis l'ancien document `profiles/{uid}`, le cache local, ou création d'un nouveau profil.
       const legacyRef = doc(db, LEGACY_PROFILES_COLLECTION, user.uid);
       const legacySnap = await getDoc(legacyRef);
-      const legacyData = legacySnap.exists() && isProfile(legacySnap.data()) ? (legacySnap.data() as Profile) : undefined;
+      const legacyData = legacySnap.exists() ? parseProfile(legacySnap.data()) : null;
 
       const base =
         legacyData ??
@@ -260,9 +354,14 @@ export async function ensureProfile(user: User, pseudo?: string): Promise<Profil
         isTokenAdmin = false;
       }
 
-      const targetRole: UserRole = isTokenAdmin && devPreset?.role === "admin" ? "admin" : (base.role ?? "user") === "admin" && isTokenAdmin ? "admin" : "user";
+      const targetRole: UserRole =
+        isTokenAdmin && devPreset?.role === "admin"
+          ? "admin"
+          : (base.role ?? "user") === "admin" && isTokenAdmin
+            ? "admin"
+            : "user";
 
-      const created: Profile = {
+      const created: Profile = normalizeGachaRecharge({
         ...base,
         role: targetRole,
         pseudo:
@@ -270,7 +369,7 @@ export async function ensureProfile(user: User, pseudo?: string): Promise<Profil
             ? desiredPseudo
             : base.pseudo,
         collection: normalizeCollectionMap(base.collection),
-      };
+      });
 
       const now = Date.now();
       const batch = writeBatch(db);
@@ -291,12 +390,13 @@ export async function ensureProfile(user: User, pseudo?: string): Promise<Profil
   }
 
   if (localExisting) {
-    if (desiredPseudo && localExisting.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo)) {
-      const updated: Profile = { ...localExisting, pseudo: desiredPseudo };
+    const normalized = normalizeGachaRecharge(localExisting);
+    if (desiredPseudo && normalized.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo)) {
+      const updated: Profile = { ...normalized, pseudo: desiredPseudo };
       cacheLocalProfile(updated);
       return updated;
     }
-    return localExisting;
+    return normalized;
   }
   const created = devPreset
     ? { ...buildDevProfile(devPreset), id: user.uid }
@@ -311,7 +411,7 @@ function getDevFallbackProfile(): Profile | null {
   if (!devAccount) return null;
   const localProfiles = readLocalProfiles();
   const existing = localProfiles[devAccount.uid];
-  if (existing) return existing;
+  if (existing) return normalizeGachaRecharge(existing);
   const created = buildDevProfile(devAccount);
   cacheLocalProfile(created);
   return created;
@@ -336,16 +436,19 @@ export async function logout(): Promise<void> {
 }
 
 export async function saveProfile(profile: Profile): Promise<Profile> {
+  const now = Date.now();
+  const normalizedGacha = normalizeGachaRecharge(profile, now);
   const normalizedProfile: Profile = {
-    ...profile,
-    role: profile.role ?? "user",
-    collection: normalizeCollectionMap(profile.collection),
+    ...normalizedGacha,
+    role: normalizedGacha.role ?? "user",
+    coins: Math.max(0, Math.floor(normalizedGacha.coins)),
+    collection: normalizeCollectionMap(normalizedGacha.collection),
   };
   cacheLocalProfile(normalizedProfile);
 
   if (db && auth?.currentUser?.uid === normalizedProfile.id) {
     try {
-      await writeProfileToFirestore(db, normalizedProfile);
+      await writeProfileToFirestore(db, normalizedProfile, now);
     } catch (err) {
       if (import.meta.env.DEV) {
         console.warn("[profileRepo] Échec d'enregistrement Firestore, conservé en cache local :", err);

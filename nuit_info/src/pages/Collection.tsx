@@ -123,18 +123,18 @@ export default function Collection() {
   }, [filteredCards, currentPage]);
 
   const duplicateSummary = useMemo(() => {
-    if (!profile) return { count: 0, points: 0 };
+    if (!profile) return { count: 0, coins: 0 };
     let count = 0;
-    let points = 0;
+    let coins = 0;
     for (const cardId of Object.keys(profile.collection)) {
       if (!getCard(cardId)) continue;
       const extra = discardableCopies(profile, cardId, { keepOne: true });
       if (extra > 0) {
         count += extra;
-        points += discardValue(cardId, extra);
+        coins += discardValue(cardId, extra);
       }
     }
-    return { count, points };
+    return { count, coins };
   }, [profile]);
 
   const openModal = (card: Card) => {
@@ -144,23 +144,23 @@ export default function Collection() {
     setErrorMsg(null);
   };
 
-  const handleDiscardSelected = async () => {
+  const handleDiscardSelected = async (countToDiscard = discardCount) => {
     if (!profile || !selectedCard || isSaving) return;
     setErrorMsg(null);
     setFeedback(null);
     setIsSaving(true);
     try {
-      const res = discard(profile, selectedCard.id, discardCount, { keepOne });
+      const res = discard(profile, selectedCard.id, countToDiscard, { keepOne });
       const saved = await saveProfile(res.profile);
       setProfile(saved);
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       setFeedback(
-        `${discardCount} exemplaire(s) de « ${selectedCard.nom} » défaussé(s) : +${res.pointsGagnes} pts !`
+        `${countToDiscard} exemplaire(s) de « ${selectedCard.nom} » défaussé(s) : +${res.coinsGagnes} coins !`,
       );
       const nextMax = discardableCopies(saved, selectedCard.id, { keepOne });
       if (nextMax === 0) {
         setDiscardCount(1);
-      } else if (discardCount > nextMax) {
+      } else if (countToDiscard > nextMax) {
         setDiscardCount(nextMax);
       }
     } catch (err) {
@@ -177,7 +177,7 @@ export default function Collection() {
     setIsSaving(true);
     try {
       let current = profile;
-      let totalPoints = 0;
+      let totalCoins = 0;
       let totalDiscarded = 0;
       for (const cardId of Object.keys(profile.collection)) {
         if (!getCard(cardId)) continue;
@@ -185,7 +185,7 @@ export default function Collection() {
         if (extra > 0) {
           const res = discard(current, cardId, extra, { keepOne: true });
           current = res.profile;
-          totalPoints += res.pointsGagnes;
+          totalCoins += res.coinsGagnes;
           totalDiscarded += extra;
         }
       }
@@ -193,7 +193,7 @@ export default function Collection() {
       setProfile(saved);
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       setFeedback(
-        `${totalDiscarded} doublon(s) défaussé(s) pour un total de +${totalPoints} pts !`
+        `${totalDiscarded} doublon(s) défaussé(s) pour un total de +${totalCoins} coins !`,
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Erreur lors de la défausse des doublons.");
@@ -250,7 +250,7 @@ export default function Collection() {
         <title>Collection du Musée — Musée des réussites de l&apos;Humanité</title>
         <meta
           name="description"
-          content="Parcourez votre album de cartes du Musée des réussites de l'Humanité, filtrez par rareté et défaussez vos doublons."
+          content="Parcourez votre album de cartes du Musée des réussites de l'Humanité, filtrez par rareté et convertissez vos doublons en coins."
         />
       </Helmet>
 
@@ -264,7 +264,7 @@ export default function Collection() {
             <h1 className="page-title tw:mt-3">Collection du Musée</h1>
             <p className="page-subtitle tw:max-w-2xl">
               Explorez les {CARDS.length.toLocaleString("fr-FR")} cartes des grandes réussites de l&apos;Humanité et
-              convertissez vos doublons en points pour le casino.
+              convertissez vos doublons en coins pour le casino.
             </p>
           </div>
 
@@ -280,6 +280,15 @@ export default function Collection() {
             <div className="tw:h-8 tw:w-px tw:bg-[var(--color-museum-border)]" aria-hidden="true" />
             <div>
               <p className="tw:text-[11px] tw:font-semibold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-muted)]">
+                Exemplaires
+              </p>
+              <p className="tw:text-sm tw:font-bold tw:text-white tw:tabular-nums">
+                {stats.totalExemplaires}
+              </p>
+            </div>
+            <div className="tw:h-8 tw:w-px tw:bg-[var(--color-museum-border)]" aria-hidden="true" />
+            <div>
+              <p className="tw:text-[11px] tw:font-semibold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-muted)]">
                 Doublons
               </p>
               <p className="tw:text-sm tw:font-bold tw:text-amber-300 tw:tabular-nums">
@@ -287,9 +296,9 @@ export default function Collection() {
               </p>
             </div>
             <div className="tw:h-8 tw:w-px tw:bg-[var(--color-museum-border)]" aria-hidden="true" />
-            <span className="points-pill" title="Solde de points virtuels">
-              <span aria-hidden="true">★</span>
-              <span>{profile.points} pts</span>
+            <span className="points-pill" title="Solde de coins">
+              <span aria-hidden="true">🪙</span>
+              <span>{profile.coins} coins</span>
             </span>
           </div>
         </header>
@@ -324,7 +333,7 @@ export default function Collection() {
                 onClick={() => void handleDiscardAllDuplicates()}
                 className="btn btn-secondary tw:text-xs"
               >
-                Défausser tous les doublons ({duplicateSummary.count} · +{duplicateSummary.points} pts)
+                Défausser tous les doublons ({duplicateSummary.count} · +{duplicateSummary.coins} coins)
               </button>
             )}
             <Link to="/gacha" className="btn btn-primary tw:text-xs">
@@ -430,7 +439,9 @@ export default function Collection() {
                 <option value="all">Toutes ({CARDS.length.toLocaleString("fr-FR")})</option>
                 <option value="owned">Possédées ({stats.decouvertes.toLocaleString("fr-FR")})</option>
                 <option value="missing">Manquantes ({(stats.total - stats.decouvertes).toLocaleString("fr-FR")})</option>
-                <option value="duplicates">Doublons uniquement</option>
+                <option value="duplicates">
+                  Doublons ({stats.modelesAvecDoublons} modèles · +{stats.doublons} ex.)
+                </option>
               </select>
             </div>
 
@@ -454,6 +465,58 @@ export default function Collection() {
                 <option value="year-desc">Année (récente d&apos;abord)</option>
               </select>
             </div>
+          </div>
+
+          <div className="tw:mt-3 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-t tw:border-[var(--color-museum-border)]/70 tw:pt-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={ownershipFilter === "owned"}
+              onClick={() => {
+                setOwnershipFilter((prev) => (prev === "owned" ? "all" : "owned"));
+                setPage(1);
+              }}
+              className={`tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-3 tw:rounded-xl tw:border tw:px-3.5 tw:py-2 tw:text-xs tw:font-bold tw:transition-colors ${
+                ownershipFilter === "owned"
+                  ? "tw:border-[var(--color-museum-emerald)]/60 tw:bg-[var(--color-museum-emerald)]/15 tw:text-[var(--color-museum-emerald)]"
+                  : "tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/70 tw:text-[var(--color-museum-muted)] hover:tw:text-white"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`tw:relative tw:inline-flex tw:h-5 tw:w-9 tw:shrink-0 tw:items-center tw:rounded-full tw:transition-colors ${
+                  ownershipFilter === "owned"
+                    ? "tw:bg-[var(--color-museum-emerald)]"
+                    : "tw:bg-[var(--color-museum-elevated)]"
+                }`}
+              >
+                <span
+                  className={`tw:inline-block tw:h-3.5 tw:w-3.5 tw:rounded-full tw:bg-white tw:shadow tw:transition-transform ${
+                    ownershipFilter === "owned" ? "tw:translate-x-4.5" : "tw:translate-x-1"
+                  }`}
+                />
+              </span>
+              <span>Cartes obtenues uniquement</span>
+              <span className="tw:rounded-full tw:bg-black/35 tw:px-2 tw:py-0.5 tw:text-[11px] tw:tabular-nums">
+                {stats.decouvertes.toLocaleString("fr-FR")}
+              </span>
+            </button>
+
+            {(search || rarityFilter !== "all" || categoryFilter !== "all" || ownershipFilter !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setRarityFilter("all");
+                  setCategoryFilter("all");
+                  setOwnershipFilter("all");
+                  setPage(1);
+                }}
+                className="btn btn-ghost tw:min-h-8 tw:px-3 tw:py-1 tw:text-xs"
+              >
+                Réinitialiser les filtres
+              </button>
+            )}
           </div>
         </section>
 
@@ -488,6 +551,7 @@ export default function Collection() {
               {pagedCards.map((card) => {
                 const copies = getCopies(profile, card.id);
                 const owned = copies > 0;
+                const duplicateCopies = Math.max(0, copies - 1);
                 const rarity = RARITIES[card.rarete];
 
                 return (
@@ -496,17 +560,26 @@ export default function Collection() {
                       type="button"
                       onClick={() => openModal(card)}
                       className={`tw:group tw:flex tw:h-full tw:w-full tw:flex-col tw:justify-between tw:rounded-2xl tw:border tw:p-4 tw:text-left tw:transition-all ${
-                        owned
-                          ? "tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] hover:tw:border-[var(--color-museum-accent-light)]/60 hover:tw:-translate-y-0.5"
-                          : "tw:border-dashed tw:border-[var(--color-museum-border)]/70 tw:bg-[var(--color-museum-bg)]/60 tw:opacity-65 hover:tw:opacity-90"
+                        duplicateCopies > 0
+                          ? "tw:border-amber-400/55 tw:bg-[var(--color-museum-surface)] hover:tw:border-amber-300 hover:tw:-translate-y-0.5"
+                          : owned
+                            ? "tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] hover:tw:border-[var(--color-museum-accent-light)]/60 hover:tw:-translate-y-0.5"
+                            : "tw:border-dashed tw:border-[var(--color-museum-border)]/70 tw:bg-[var(--color-museum-bg)]/60 tw:opacity-65 hover:tw:opacity-90"
                       }`}
                     >
                       <div>
                         <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
                           <span className={`rarity-badge rarity-${card.rarete}`}>{rarity.label}</span>
-                          {owned ? (
-                            <span className="tw:rounded-full tw:border tw:border-amber-400/40 tw:bg-amber-400/15 tw:px-2.5 tw:py-0.5 tw:text-xs tw:font-bold tw:text-amber-300 tw:tabular-nums">
-                              ×{copies}
+                          {duplicateCopies > 0 ? (
+                            <span
+                              className="tw:rounded-full tw:border tw:border-amber-400/50 tw:bg-amber-400/20 tw:px-2.5 tw:py-0.5 tw:text-xs tw:font-bold tw:text-amber-200 tw:tabular-nums"
+                              title={`${copies} exemplaires possédés dont ${duplicateCopies} doublon(s)`}
+                            >
+                              ×{copies} · +{duplicateCopies} doublon{duplicateCopies > 1 ? "s" : ""}
+                            </span>
+                          ) : owned ? (
+                            <span className="tw:rounded-full tw:border tw:border-[var(--color-museum-emerald)]/40 tw:bg-[var(--color-museum-emerald)]/15 tw:px-2.5 tw:py-0.5 tw:text-xs tw:font-bold tw:text-[var(--color-museum-emerald)] tw:tabular-nums">
+                              ×1
                             </span>
                           ) : (
                             <span className="tw:text-xs tw:font-semibold tw:text-[var(--color-museum-muted)]">
@@ -545,10 +618,14 @@ export default function Collection() {
 
                       <div className="tw:mt-4 tw:flex tw:items-center tw:justify-between tw:border-t tw:border-[var(--color-museum-border)]/60 tw:pt-2.5 tw:text-xs">
                         <span className="tw:text-[var(--color-museum-muted)]">
-                          {owned ? "Voir détails / défausser" : "Voir la fiche"}
+                          {duplicateCopies > 0
+                            ? "Défausser doublons"
+                            : owned
+                              ? "Voir détails / défausser"
+                              : "Voir la fiche"}
                         </span>
                         <span className="tw:font-semibold tw:text-[var(--color-museum-accent-light)] tw:tabular-nums">
-                          +{card.valeurPointsDefausse} pts
+                          +{card.valeurCoinsDefausse} coins
                         </span>
                       </div>
                     </button>
@@ -602,9 +679,11 @@ export default function Collection() {
           >
             <div className="tw:mb-3 tw:flex tw:items-center tw:justify-between">
               <span className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-muted)]">
-                {selectedCopies > 0
-                  ? `${selectedCopies} exemplaire(s) possédé(s)`
-                  : "Carte non découverte"}
+                {selectedCopies > 1
+                  ? `${selectedCopies} exemplaires possédés (dont ${selectedCopies - 1} doublon${selectedCopies - 1 > 1 ? "s" : ""})`
+                  : selectedCopies === 1
+                    ? "1 exemplaire possédé"
+                    : "Carte non découverte"}
               </span>
               <button
                 type="button"
@@ -625,7 +704,7 @@ export default function Collection() {
               <div className="tw:mt-4 tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/80 tw:p-4">
                 <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
                   <p className="tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider tw:text-white">
-                    Défausser contre des points
+                    Défausser contre des coins
                   </p>
                   <label className="tw:flex tw:cursor-pointer tw:items-center tw:gap-1.5 tw:text-xs tw:text-[var(--color-museum-muted)]">
                     <input
@@ -646,31 +725,43 @@ export default function Collection() {
                 </div>
 
                 {maxDiscard > 0 ? (
-                  <div className="tw:mt-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2.5">
-                    <label htmlFor="discard-qty" className="tw:sr-only">
-                      Quantité à défausser
-                    </label>
-                    <input
-                      id="discard-qty"
-                      type="number"
-                      min={1}
-                      max={maxDiscard}
-                      value={safeDiscardCount}
-                      onChange={(e) =>
-                        setDiscardCount(
-                          Math.max(1, Math.min(maxDiscard, Number(e.target.value) || 1))
-                        )
-                      }
-                      className="form-input tw:w-20"
-                    />
-                    <button
-                      type="button"
-                      disabled={isSaving}
-                      onClick={() => void handleDiscardSelected()}
-                      className="btn btn-primary tw:flex-1 tw:text-xs"
-                    >
-                      Défausser (+{discardValue(selectedCard.id, safeDiscardCount)} pts)
-                    </button>
+                  <div className="tw:mt-3 tw:space-y-2.5">
+                    <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2.5">
+                      <label htmlFor="discard-qty" className="tw:sr-only">
+                        Quantité à défausser
+                      </label>
+                      <input
+                        id="discard-qty"
+                        type="number"
+                        min={1}
+                        max={maxDiscard}
+                        value={safeDiscardCount}
+                        onChange={(e) =>
+                          setDiscardCount(
+                            Math.max(1, Math.min(maxDiscard, Number(e.target.value) || 1)),
+                          )
+                        }
+                        className="form-input tw:w-20"
+                      />
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => void handleDiscardSelected(safeDiscardCount)}
+                        className="btn btn-primary tw:flex-1 tw:text-xs"
+                      >
+                        Défausser (+{discardValue(selectedCard.id, safeDiscardCount)} coins)
+                      </button>
+                    </div>
+                    {maxDiscard > 1 && (
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => void handleDiscardSelected(maxDiscard)}
+                        className="btn btn-secondary tw:w-full tw:text-xs"
+                      >
+                        Défausser les {maxDiscard} exemplaires (+{discardValue(selectedCard.id, maxDiscard)} coins)
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <p className="tw:mt-2 tw:text-xs tw:text-[var(--color-museum-muted)]">

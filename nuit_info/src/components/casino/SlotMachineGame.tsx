@@ -2,14 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { CASINO_EXCLUSIVE_CARDS } from "../../data/cards";
 import type { Card } from "../../data/types";
 import { casinoAudio } from "../../utils/casinoAudio";
-import {
-  applyWagerOutcomeToCollection,
-  computeStakePower,
-  countWagerCards,
-  rollCasinoRewards,
-  type CardWagerItem,
-} from "../../utils/casinoRewards";
-import { CardBetSelector, RewardOutcomeBanner } from "./CardBetSelector";
+import { rollCasinoRewards } from "../../utils/casinoRewards";
+import { RewardOutcomeBanner } from "./CardBetSelector";
+import { CoinBetSelector } from "./CoinBetSelector";
 
 interface SlotSymbol {
   id: string;
@@ -39,21 +34,21 @@ function pickWeightedSymbol(): SlotSymbol {
 }
 
 interface SlotMachineGameProps {
-  collection: Record<string, number>;
-  onUpdateCollection: (next: Record<string, number>) => void;
-  onRequestRescuePack: () => void;
+  coins: number;
+  onApplyCoinOutcome: (outcome: { coinsDelta: number; rewardCards?: Card[] }) => void;
+  onRequestRescueCoins: () => void;
   onSpinStateChange: (spinning: boolean) => void;
   onClose: () => void;
 }
 
 export function SlotMachineGame({
-  collection,
-  onUpdateCollection,
-  onRequestRescuePack,
+  coins,
+  onApplyCoinOutcome,
+  onRequestRescueCoins,
   onSpinStateChange,
   onClose,
 }: SlotMachineGameProps) {
-  const [wager, setWager] = useState<CardWagerItem[]>([]);
+  const [bet, setBet] = useState(() => (coins > 0 ? Math.min(10, coins) : 10));
   const [reels, setReels] = useState<[SlotSymbol, SlotSymbol, SlotSymbol]>([
     SLOT_SYMBOLS[0],
     SLOT_SYMBOLS[1],
@@ -65,6 +60,7 @@ export function SlotMachineGame({
     outcome: "win" | "lose";
     title: string;
     subtitle: string;
+    coinsDelta: number;
     rewardCards: Card[];
     unlockedExclusive: boolean;
   } | null>(null);
@@ -82,11 +78,11 @@ export function SlotMachineGame({
     };
   }, [onSpinStateChange]);
 
-  const totalBet = countWagerCards(wager);
-  const stakePower = computeStakePower(wager);
+  const effectiveBet = coins > 0 ? Math.max(1, Math.min(bet, coins)) : 0;
 
   const handleSpin = () => {
-    if (spinning || totalBet === 0) return;
+    if (spinning || effectiveBet <= 0 || coins < effectiveBet) return;
+    const activeBet = effectiveBet;
     setResult(null);
     setSpinning(true);
     setLeverPulled(true);
@@ -124,29 +120,29 @@ export function SlotMachineGame({
           setLeverPulled(false);
           setSpinning(false);
           onSpinStateChange(false);
-          evaluateSpin(finalReels);
+          evaluateSpin(finalReels, activeBet);
         }
       }, delay);
       timeoutsRef.current.push(t);
     });
   };
 
-  const evaluateSpin = (finalReels: [SlotSymbol, SlotSymbol, SlotSymbol]) => {
+  const evaluateSpin = (finalReels: [SlotSymbol, SlotSymbol, SlotSymbol], activeBet: number) => {
     const [r0, r1, r2] = finalReels;
     const allThree = r0.id === r1.id && r1.id === r2.id;
     const twoMatch = !allThree && (r0.id === r1.id || r1.id === r2.id || r0.id === r2.id);
 
     if (allThree) {
       const isMega = r0.tier === "mega";
-      const rolled = rollCasinoRewards("slot", stakePower, isMega ? 3.5 : 2.3, isMega ? 35 : 15);
-      const next = applyWagerOutcomeToCollection(collection, wager, "win", rolled.rewardCards);
-      onUpdateCollection(next);
-      setWager([]);
+      const netCoins = activeBet * (isMega ? 9 : 4);
+      const rolled = rollCasinoRewards("slot", activeBet, isMega ? 3.5 : 2.3, isMega ? 35 : 15);
+      onApplyCoinOutcome({ coinsDelta: netCoins, rewardCards: rolled.rewardCards });
       casinoAudio.playWin(true);
       setResult({
         outcome: "win",
         title: isMega ? `MEGA JACKPOT ×3 (${r0.glyph}) !` : `TRIPLE ALIGNEMENT (${r0.glyph}) !`,
-        subtitle: "Votre mise en cartes est conservée et de précieuses cartes rejoignent votre deck.",
+        subtitle: `Vous remportez +${netCoins} coins nets et de précieuses cartes bonus !`,
+        coinsDelta: netCoins,
         rewardCards: rolled.rewardCards,
         unlockedExclusive: rolled.unlockedExclusive,
       });
@@ -154,29 +150,28 @@ export function SlotMachineGame({
     }
 
     if (twoMatch) {
-      const rolled = rollCasinoRewards("slot", stakePower, 1.2, 0);
-      const next = applyWagerOutcomeToCollection(collection, wager, "win", rolled.rewardCards);
-      onUpdateCollection(next);
-      setWager([]);
+      const netCoins = activeBet;
+      const rolled = rollCasinoRewards("slot", activeBet, 1.2, 0);
+      onApplyCoinOutcome({ coinsDelta: netCoins, rewardCards: rolled.rewardCards });
       casinoAudio.playWin(false);
       setResult({
         outcome: "win",
         title: "Paire gagnante !",
-        subtitle: "2 rouleaux identiques : vous gardez votre mise et remportez une carte bonus.",
+        subtitle: `2 rouleaux identiques : +${netCoins} coins nets et une carte bonus !`,
+        coinsDelta: netCoins,
         rewardCards: rolled.rewardCards,
         unlockedExclusive: rolled.unlockedExclusive,
       });
       return;
     }
 
-    const next = applyWagerOutcomeToCollection(collection, wager, "lose");
-    onUpdateCollection(next);
-    setWager([]);
+    onApplyCoinOutcome({ coinsDelta: -activeBet });
     casinoAudio.playLose();
     setResult({
       outcome: "lose",
       title: "Aucun alignement cette fois…",
-      subtitle: "Les cartes misées ont été consommées. Retentez votre chance ou ajustez votre mise !",
+      subtitle: `Votre mise de ${activeBet} coins est perdue. Retentez votre chance ou ajustez votre mise !`,
+      coinsDelta: -activeBet,
       rewardCards: [],
       unlockedExclusive: false,
     });
@@ -193,7 +188,8 @@ export function SlotMachineGame({
             Bandit Manchot du Musée
           </h2>
           <p className="tw:text-xs text-slate-300">
-            Carte Unique exclusive : <strong className="tw:text-amber-300">{CASINO_EXCLUSIVE_CARDS.slot.nom}</strong>
+            Mises en coins · Carte Unique exclusive :{" "}
+            <strong className="tw:text-amber-300">{CASINO_EXCLUSIVE_CARDS.slot.nom}</strong>
           </p>
         </div>
         <button type="button" onClick={onClose} className="btn btn-secondary tw:min-h-9 tw:text-xs">
@@ -204,10 +200,10 @@ export function SlotMachineGame({
       {/* Corps de la machine à sous + Levier interactif */}
       <div className="tw:flex tw:items-center tw:justify-center tw:gap-4 tw:rounded-2xl tw:border-2 tw:border-amber-500/60 tw:bg-gradient-to-b tw:from-red-950/90 tw:via-slate-950 tw:to-red-950/90 tw:p-5 tw:shadow-[0_0_40px_rgba(245,158,11,0.2)]">
         <div className="tw:flex-1 tw:max-w-lg">
-          <div className="tw:mb-3 tw:flex tw:items-center tw:justify-between tw:rounded-lg tw:border tw:border-amber-400/30 tw:bg-black/50 tw:px-3 py-1.5 tw:text-[11px] tw:font-bold tw:text-amber-200">
-            <span>3× 👑/777 = Mega Jackpot</span>
-            <span>3× Idem = Grand Gain</span>
-            <span>2× Idem = Gain</span>
+          <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-1 tw:rounded-lg tw:border tw:border-amber-400/30 tw:bg-black/50 tw:px-3 py-1.5 tw:text-[11px] tw:font-bold tw:text-amber-200">
+            <span>3× 👑/777 = ×10 coins</span>
+            <span>3× Idem = ×5 coins</span>
+            <span>2× Idem = ×2 coins</span>
           </div>
 
           <div className="tw:grid tw:grid-cols-3 tw:gap-3 tw:rounded-xl tw:border-2 tw:border-amber-400/70 tw:bg-amber-50/95 tw:p-3 tw:shadow-inner">
@@ -228,10 +224,14 @@ export function SlotMachineGame({
             <button
               type="button"
               onClick={handleSpin}
-              disabled={spinning || totalBet === 0}
+              disabled={spinning || effectiveBet <= 0}
               className="btn tw:min-w-44 tw:border-2 tw:border-amber-300 tw:bg-gradient-to-r tw:from-amber-500 tw:to-yellow-400 tw:text-slate-950 tw:font-black tw:shadow-lg hover:tw:from-amber-400 hover:tw:to-yellow-300"
             >
-              {spinning ? "Rotation des rouleaux…" : totalBet === 0 ? "Misez au moins 1 carte" : "SPIN · Lancer !"}
+              {spinning
+                ? "Rotation des rouleaux…"
+                : effectiveBet <= 0
+                  ? "Coins insuffisants"
+                  : `SPIN · Miser ${effectiveBet} coins`}
             </button>
           </div>
         </div>
@@ -240,7 +240,7 @@ export function SlotMachineGame({
         <button
           type="button"
           onClick={handleSpin}
-          disabled={spinning || totalBet === 0}
+          disabled={spinning || effectiveBet <= 0}
           title="Tirer le levier pour lancer"
           aria-label="Tirer le levier de la machine à sous"
           className="tw:hidden sm:tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-1 tw:rounded-xl tw:border tw:border-amber-400/30 tw:bg-black/40 tw:p-2.5 disabled:tw:opacity-45"
@@ -260,18 +260,19 @@ export function SlotMachineGame({
           outcome={result.outcome}
           title={result.title}
           subtitle={result.subtitle}
+          coinsDelta={result.coinsDelta}
           rewardCards={result.rewardCards}
           unlockedExclusive={result.unlockedExclusive}
         />
       )}
 
-      <CardBetSelector
+      <CoinBetSelector
         game="slot"
-        collection={collection}
-        wager={wager}
-        onChangeWager={setWager}
+        coins={coins}
+        bet={bet}
+        onChangeBet={setBet}
         disabled={spinning}
-        onRequestRescuePack={onRequestRescuePack}
+        onRequestRescueCoins={onRequestRescueCoins}
       />
     </div>
   );

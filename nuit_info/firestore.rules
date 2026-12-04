@@ -29,8 +29,9 @@ service cloud.firestore {
         'id',
         'pseudo',
         'role',
-        'points',
-        'lastGachaPullAt',
+        'coins',
+        'gachaPulls',
+        'gachaRechargeAt',
         'createdAt',
         'updatedAt'
       ])
@@ -38,8 +39,9 @@ service cloud.firestore {
         'id',
         'pseudo',
         'role',
-        'points',
-        'lastGachaPullAt',
+        'coins',
+        'gachaPulls',
+        'gachaRechargeAt',
         'createdAt',
         'updatedAt'
       ])
@@ -49,9 +51,12 @@ service cloud.firestore {
       && request.resource.data.pseudo.size() <= 20
       && request.resource.data.role is string
       && isValidUserRole(request.resource.data.role)
-      && request.resource.data.points is int
-      && request.resource.data.points >= 0
-      && (request.resource.data.lastGachaPullAt == null || request.resource.data.lastGachaPullAt is int)
+      && request.resource.data.coins is int
+      && request.resource.data.coins >= 0
+      && request.resource.data.gachaPulls is int
+      && request.resource.data.gachaPulls >= 0
+      && request.resource.data.gachaPulls <= 10
+      && (request.resource.data.gachaRechargeAt == null || request.resource.data.gachaRechargeAt is int)
       && request.resource.data.createdAt is int
       && request.resource.data.updatedAt is int;
     }
@@ -83,6 +88,7 @@ service cloud.firestore {
         'cards',
         'totalCards',
         'uniqueCards',
+        'duplicateCards',
         'updatedAt'
       ])
       && request.resource.data.keys().hasOnly([
@@ -90,6 +96,7 @@ service cloud.firestore {
         'cards',
         'totalCards',
         'uniqueCards',
+        'duplicateCards',
         'updatedAt'
       ])
       && request.resource.data.userId == userId
@@ -98,7 +105,11 @@ service cloud.firestore {
       && request.resource.data.totalCards >= 0
       && request.resource.data.uniqueCards is int
       && request.resource.data.uniqueCards >= 0
+      && request.resource.data.duplicateCards is int
+      && request.resource.data.duplicateCards >= 0
       && request.resource.data.uniqueCards == request.resource.data.cards.size()
+      && request.resource.data.totalCards >= request.resource.data.uniqueCards
+      && request.resource.data.duplicateCards == request.resource.data.totalCards - request.resource.data.uniqueCards
       && request.resource.data.updatedAt is int;
     }
 

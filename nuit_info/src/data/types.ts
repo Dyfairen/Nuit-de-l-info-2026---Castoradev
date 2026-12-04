@@ -61,5 +61,5 @@ export interface CardDefinition {
 
 /** Carte complète, avec les valeurs dérivées de la rareté. */
 export interface Card extends CardDefinition {
-  valeurPointsDefausse: number;
+  valeurCoinsDefausse: number;
 }

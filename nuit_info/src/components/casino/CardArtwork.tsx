@@ -246,7 +246,7 @@ export function CollectibleCard({
       {/* Pied de carte : valeur de mise */}
       <div className="tw:flex tw:items-center tw:justify-between tw:border-t tw:border-white/10 tw:pt-1.5 tw:text-[11px]">
         <span className="tw:text-[var(--color-museum-muted)]">Puissance de mise</span>
-        <span className="tw:font-extrabold tw:text-amber-300 tw:tabular-nums">{card.valeurPointsDefausse} ★</span>
+        <span className="tw:font-extrabold tw:text-amber-300 tw:tabular-nums">{card.valeurCoinsDefausse} ★</span>
       </div>
     </div>
   );

@@ -6,13 +6,18 @@ import CardPreview from "../components/CardPreview";
 import { CARDS, getCard } from "../data/cards";
 import { RARITIES, RARITY_IDS } from "../data/rarities";
 import { CATEGORIES, type Card } from "../data/types";
-import { GACHA_COOLDOWN_MS, STARTING_POINTS, collectionStats, type Profile } from "../store/profile";
+import {
+  GACHA_CARDS_PER_PULL,
+  GACHA_MAX_PULLS,
+  STARTING_COINS,
+  collectionStats,
+  type Profile,
+} from "../store/profile";
 import { getCurrentProfile } from "../store/profileRepo";
 
-const COOLDOWN_HOURS = Math.round(GACHA_COOLDOWN_MS / 3_600_000);
 const CATEGORY_COUNT = Object.keys(CATEGORIES).length;
 
-/** Cartes mises en vitrine dans le hero (pièces emblématiques Wikimaster). */
+/** Cartes mises en vitrine dans le hero. */
 const SHOWCASE_IDS = ["N1-ESP-0038", "N2-SAN-0014", "N1-ECO-0013"];
 const SHOWCASE = SHOWCASE_IDS.map(getCard).filter((c): c is Card => c !== undefined);
 
@@ -24,14 +29,14 @@ const FEATURES = [
   {
     icon: "🎴",
     titre: "Tirage gratuit",
-    texte: `Toutes les ${COOLDOWN_HOURS} heures, ouvrez un pack et révélez une réussite de l'Humanité. Un compte à rebours vous indique quand revenir.`,
+    texte: `Ouvrez des packs de ${GACHA_CARDS_PER_PULL} cartes (jusqu'à ${GACHA_MAX_PULLS} tirages en réserve, +1 rechargé toutes les 10 minutes).`,
     to: "/gacha",
     cta: "Aller au gacha",
   },
   {
     icon: "🎰",
-    titre: "Machine à sous",
-    texte: "Défaussez vos doublons contre des points, puis tentez votre chance sur les rouleaux pour décrocher des cartes rares.",
+    titre: "Casino 3D",
+    texte: "Défaussez vos doublons contre des coins, puis misez-les à la machine à sous et à la roulette pour décrocher des cartes rares.",
     to: "/casino",
     cta: "Aller au casino",
   },
@@ -45,10 +50,10 @@ const FEATURES = [
 ];
 
 const STEPS = [
-  { titre: "Créez votre compte", texte: `Inscrivez-vous gratuitement en quelques secondes : vous démarrez aussitôt avec ${STARTING_POINTS} points offerts.` },
-  { titre: "Tirez une carte", texte: "Le tirage gratuit se recharge tout seul. Chaque carte raconte une invention, une découverte ou un exploit." },
-  { titre: "Échangez vos doublons", texte: "Chaque doublon défaussé rapporte des points, selon sa rareté." },
-  { titre: "Complétez le musée", texte: "Utilisez vos points au casino pour trouver les pièces manquantes de votre collection." },
+  { titre: "Créez votre compte", texte: `Inscrivez-vous gratuitement en quelques secondes : vous démarrez aussitôt avec ${STARTING_COINS} coins offerts.` },
+  { titre: "Tirez 5 cartes", texte: "Le tirage se recharge à +1 toutes les 10 minutes (max 10). Chaque carte raconte une invention, une découverte ou un exploit." },
+  { titre: "Échangez vos doublons", texte: "Chaque doublon défaussé rapporte des coins, selon sa rareté." },
+  { titre: "Complétez le musée", texte: "Utilisez vos coins au casino pour remporter plus de coins et les pièces manquantes de votre collection." },
 ];
 
 function useCurrentProfile() {
@@ -93,7 +98,7 @@ function HeroActions({ profile }: { profile: Profile | null }) {
       <p className="tw:text-sm tw:text-[var(--color-museum-muted)]">
         Bon retour, <strong className="tw:text-white">{profile.pseudo}</strong> :{" "}
         <span className="tw:tabular-nums">{stats.decouvertes} / {stats.total}</span> cartes découvertes,{" "}
-        <span className="tw:tabular-nums">{profile.points}</span> points.
+        <span className="tw:tabular-nums">{profile.coins}</span> coins.
       </p>
       <div className="tw:mt-4 tw:flex tw:flex-wrap tw:gap-3">
         <Link to="/gacha" className="btn btn-primary tw:px-6">
@@ -238,7 +243,7 @@ export default function Home() {
                 <tr className="tw:border-b tw:border-[var(--color-museum-border)] tw:text-[var(--color-museum-muted)]">
                   <th scope="col" className="tw:py-2 tw:pr-4 tw:font-semibold">Rareté</th>
                   <th scope="col" className="tw:py-2 tw:pr-4 tw:font-semibold">Chance au tirage</th>
-                  <th scope="col" className="tw:py-2 tw:pr-4 tw:font-semibold">Points à la défausse</th>
+                  <th scope="col" className="tw:py-2 tw:pr-4 tw:font-semibold">Coins à la défausse</th>
                   <th scope="col" className="tw:py-2 tw:font-semibold">Cartes</th>
                 </tr>
               </thead>
@@ -251,7 +256,7 @@ export default function Home() {
                     <td className="tw:py-3 tw:pr-4 tw:tabular-nums tw:text-white">
                       {(RARITIES[id].tauxGacha * 100).toLocaleString("fr-FR")} %
                     </td>
-                    <td className="tw:py-3 tw:pr-4 tw:tabular-nums tw:text-white">{RARITIES[id].valeurPointsDefausse} pts</td>
+                    <td className="tw:py-3 tw:pr-4 tw:tabular-nums tw:text-white">{RARITIES[id].valeurCoinsDefausse} coins</td>
                     <td className="tw:py-3 tw:tabular-nums tw:text-white">{CARDS.filter((c) => c.rarete === id).length}</td>
                   </tr>
                 ))}
@@ -267,8 +272,8 @@ export default function Home() {
           {profile ? "Votre prochain tirage vous attend" : "Prêt à ouvrir les portes du musée ?"}
         </h2>
         <p className="tw:mx-auto tw:mt-3 tw:max-w-xl tw:text-[var(--color-museum-muted)]">
-          Jeu gratuit et fictif, sans publicité ni traceur. Vos données restent dans votre navigateur, et vous pouvez les
-          supprimer à tout moment depuis les{" "}
+          Jeu gratuit et fictif, sans publicité ni traceur. Votre collection est sauvegardée en base de données, et vous pouvez
+          supprimer votre profil à tout moment depuis les{" "}
           <Link to="/mentions-legales#donnees" className="tw:text-[var(--color-museum-accent-light)]">
             mentions légales
           </Link>

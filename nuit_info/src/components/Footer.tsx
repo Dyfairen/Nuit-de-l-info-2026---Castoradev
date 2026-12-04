@@ -7,15 +7,15 @@ interface FooterLink {
 
 const QUICK_LINKS: FooterLink[] = [
   { label: "Accueil", to: "/" },
-  { label: "Gacha Wikimaster", to: "/gacha" },
-  { label: "Casino Machine à sous", to: "/casino" },
+  { label: "Gacha du Musée", to: "/gacha" },
+  { label: "Casino 3D", to: "/casino" },
   { label: "Collection du Musée", to: "/collection" },
   { label: "Connexion", to: "/login" },
 ];
 
 const LEGAL_LINKS: FooterLink[] = [
   { label: "Mentions légales", to: "/mentions-legales" },
-  { label: "Données locales & RGPD", to: "/mentions-legales#donnees" },
+  { label: "Données & RGPD", to: "/mentions-legales#donnees" },
   { label: "Cookies & Traceurs", to: "/mentions-legales#cookies" },
   { label: "Jeu fictif & Probabilités", to: "/mentions-legales#jeu-responsable" },
 ];

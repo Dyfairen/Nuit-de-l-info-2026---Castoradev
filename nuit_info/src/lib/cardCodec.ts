@@ -24,7 +24,7 @@ export interface CardBase64Payload {
   statut?: CardStatus;
   disponible?: CardAvailability;
   statistiques: CardStats;
-  valeurPointsDefausse: number;
+  valeurCoinsDefausse: number;
   prospective?: boolean;
   casinoExclusive?: CasinoGameId;
 }
@@ -88,10 +88,11 @@ export function isValidCardProperties(value: unknown): value is Card {
   if (!isCardStats(value.statistiques)) {
     return false;
   }
+  const rawDiscard = value.valeurCoinsDefausse ?? value.valeurPointsDefausse;
   if (
-    typeof value.valeurPointsDefausse !== "number" ||
-    !Number.isInteger(value.valeurPointsDefausse) ||
-    value.valeurPointsDefausse < 0
+    typeof rawDiscard !== "number" ||
+    !Number.isInteger(rawDiscard) ||
+    rawDiscard < 0
   ) {
     return false;
   }
@@ -142,7 +143,7 @@ export function encodeCardPropertiesBase64(card: Card): string {
       innovation: card.statistiques.innovation,
       portee: card.statistiques.portee,
     },
-    valeurPointsDefausse: card.valeurPointsDefausse,
+    valeurCoinsDefausse: card.valeurCoinsDefausse,
     ...(card.prospective !== undefined ? { prospective: card.prospective } : {}),
     ...(card.casinoExclusive !== undefined ? { casinoExclusive: card.casinoExclusive } : {}),
   };
@@ -156,8 +157,14 @@ export function decodeCardPropertiesBase64(base64: string): Card | null {
     const json = decodeUtf8Base64(base64);
     const parsed: unknown = JSON.parse(json);
     if (!isValidCardProperties(parsed)) return null;
+    const rawRecord = parsed as unknown as Record<string, unknown>;
+    const discardCoins =
+      typeof rawRecord.valeurCoinsDefausse === "number"
+        ? rawRecord.valeurCoinsDefausse
+        : (rawRecord.valeurPointsDefausse as number);
     return {
       ...parsed,
+      valeurCoinsDefausse: discardCoins,
       statistiques: { ...parsed.statistiques },
     };
   } catch {

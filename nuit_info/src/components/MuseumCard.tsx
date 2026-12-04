@@ -73,10 +73,10 @@ export default function MuseumCard({
       aria-label={`Carte ${card.nom}, rareté ${rarity.label}`}
       style={{ boxShadow: frame.glowStyle }}
       className={`tw:relative tw:mx-auto tw:w-full tw:max-w-sm tw:overflow-hidden tw:rounded-2xl tw:border-2 tw:bg-[var(--color-museum-surface)] tw:p-4 tw:sm:p-5 ${frame.borderClass} ${
-        animateReveal ? "wikimaster-card-reveal" : ""
+        animateReveal ? "museum-card-reveal" : ""
       }`}
     >
-      {/* En-tête type fiche Wikimaster */}
+      {/* En-tête type fiche Musée */}
       <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2">
         <span className={`rarity-badge rarity-${card.rarete}`}>{rarity.label}</span>
         <div className="tw:flex tw:items-center tw:gap-1.5">
@@ -166,7 +166,7 @@ export default function MuseumCard({
       <div className="tw:mt-3 tw:flex tw:items-center tw:justify-between tw:border-t tw:border-[var(--color-museum-border)] tw:pt-3 tw:text-xs">
         <span className="tw:text-[var(--color-museum-muted)]">Valeur de défausse</span>
         <span className="tw:font-bold tw:text-[var(--color-museum-accent-light)] tw:tabular-nums">
-          +{card.valeurPointsDefausse} pts
+          +{card.valeurCoinsDefausse} coins
         </span>
       </div>
     </article>

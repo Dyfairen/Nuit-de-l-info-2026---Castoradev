@@ -2,14 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { CASINO_EXCLUSIVE_CARDS } from "../../data/cards";
 import type { Card } from "../../data/types";
 import { casinoAudio } from "../../utils/casinoAudio";
-import {
-  applyWagerOutcomeToCollection,
-  computeStakePower,
-  countWagerCards,
-  rollCasinoRewards,
-  type CardWagerItem,
-} from "../../utils/casinoRewards";
-import { CardBetSelector, RewardOutcomeBanner } from "./CardBetSelector";
+import { rollCasinoRewards } from "../../utils/casinoRewards";
+import { RewardOutcomeBanner } from "./CardBetSelector";
+import { CoinBetSelector } from "./CoinBetSelector";
 
 const AMERICAN_WHEEL_ORDER = [
   "0", "28", "9", "26", "30", "11", "7", "20", "32", "17", "5", "22", "34", "15", "3", "24", "36", "13", "1",
@@ -76,21 +71,21 @@ function createSpinPlan(startWheel: number, startBall: number) {
 }
 
 interface AmericanRouletteGameProps {
-  collection: Record<string, number>;
-  onUpdateCollection: (next: Record<string, number>) => void;
-  onRequestRescuePack: () => void;
+  coins: number;
+  onApplyCoinOutcome: (outcome: { coinsDelta: number; rewardCards?: Card[] }) => void;
+  onRequestRescueCoins: () => void;
   onSpinStateChange: (spinning: boolean) => void;
   onClose: () => void;
 }
 
 export function AmericanRouletteGame({
-  collection,
-  onUpdateCollection,
-  onRequestRescuePack,
+  coins,
+  onApplyCoinOutcome,
+  onRequestRescueCoins,
   onSpinStateChange,
   onClose,
 }: AmericanRouletteGameProps) {
-  const [wager, setWager] = useState<CardWagerItem[]>([]);
+  const [bet, setBet] = useState(() => (coins > 0 ? Math.min(10, coins) : 10));
   const [selectedBet, setSelectedBet] = useState<BetKind>({ type: "red", label: "Rouge" });
   const [spinning, setSpinning] = useState(false);
   const [wheelAngle, setWheelAngle] = useState(0);
@@ -100,6 +95,7 @@ export function AmericanRouletteGame({
     outcome: "win" | "lose";
     title: string;
     subtitle: string;
+    coinsDelta: number;
     rewardCards: Card[];
     unlockedExclusive: boolean;
   } | null>(null);
@@ -113,11 +109,12 @@ export function AmericanRouletteGame({
     };
   }, [onSpinStateChange]);
 
-  const totalBet = countWagerCards(wager);
-  const stakePower = computeStakePower(wager);
+  const effectiveBet = coins > 0 ? Math.max(1, Math.min(bet, coins)) : 0;
 
   const handleSpin = () => {
-    if (spinning || totalBet === 0) return;
+    if (spinning || effectiveBet <= 0 || coins < effectiveBet) return;
+    const activeBet = effectiveBet;
+    const activeChoice = selectedBet;
     setResult(null);
     setWinningPocket(null);
     setSpinning(true);
@@ -133,7 +130,6 @@ export function AmericanRouletteGame({
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / duration);
-      // Easing cubique sortant
       const ease = 1 - Math.pow(1 - t, 3);
 
       setWheelAngle(startWheel + (targetWheel - startWheel) * ease);
@@ -151,51 +147,49 @@ export function AmericanRouletteGame({
         setSpinning(false);
         onSpinStateChange(false);
         setWinningPocket(landedPocket);
-        evaluateRoulette(landedPocket);
+        evaluateRoulette(landedPocket, activeBet, activeChoice);
       }
     };
 
     rafRef.current = requestAnimationFrame(tick);
   };
 
-  const evaluateRoulette = (pocket: string) => {
-    const won = isBetWinner(selectedBet, pocket);
+  const evaluateRoulette = (pocket: string, activeBet: number, choice: BetKind) => {
+    const won = isBetWinner(choice, pocket);
     if (!won) {
-      const next = applyWagerOutcomeToCollection(collection, wager, "lose");
-      onUpdateCollection(next);
-      setWager([]);
+      onApplyCoinOutcome({ coinsDelta: -activeBet });
       casinoAudio.playLose();
       setResult({
         outcome: "lose",
         title: `La bille tombe sur ${pocket} (${getPocketColor(pocket) === "green" ? "Vert" : getPocketColor(pocket) === "red" ? "Rouge" : "Noir"})`,
-        subtitle: `Votre pari « ${selectedBet.label} » est perdant. Les cartes misées sont consommées.`,
+        subtitle: `Votre pari « ${choice.label} » est perdant (${activeBet} coins perdus).`,
+        coinsDelta: -activeBet,
         rewardCards: [],
         unlockedExclusive: false,
       });
       return;
     }
 
-    const isStraight = selectedBet.type === "straight";
+    const isStraight = choice.type === "straight";
     const isZeroWin = isStraight && (pocket === "0" || pocket === "00");
-    const isDozen = selectedBet.type.startsWith("dozen");
+    const isDozen = choice.type.startsWith("dozen");
+    const netCoins = isStraight ? activeBet * 35 : isDozen ? activeBet * 2 : activeBet;
     const mult = isStraight ? 3.5 : isDozen ? 2.0 : 1.25;
     const boost = isZeroWin ? 55 : isStraight ? 30 : 0;
 
-    const rolled = rollCasinoRewards("roulette", stakePower, mult, boost);
-    const next = applyWagerOutcomeToCollection(collection, wager, "win", rolled.rewardCards);
-    onUpdateCollection(next);
-    setWager([]);
+    const rolled = rollCasinoRewards("roulette", activeBet, mult, boost);
+    onApplyCoinOutcome({ coinsDelta: netCoins, rewardCards: rolled.rewardCards });
     casinoAudio.playWin(isStraight);
     setResult({
       outcome: "win",
       title: `GAGNANT ! La bille s'arrête sur ${pocket} !`,
-      subtitle: `Votre pari « ${selectedBet.label} » rapporte gros : mise conservée + nouvelles cartes !`,
+      subtitle: `Votre pari « ${choice.label} » rapporte +${netCoins} coins nets et des cartes bonus !`,
+      coinsDelta: netCoins,
       rewardCards: rolled.rewardCards,
       unlockedExclusive: rolled.unlockedExclusive,
     });
   };
 
-  // Génération des 3 rangées du tapis (3, 6, ... / 2, 5, ... / 1, 4, ...)
   const rows = [3, 2, 1];
   const cols = Array.from({ length: 12 }, (_, i) => i);
 
@@ -210,7 +204,7 @@ export function AmericanRouletteGame({
             Cylindre Américain &amp; Tapis de Mise
           </h2>
           <p className="tw:text-xs text-slate-300">
-            38 cases (1–36 + 0 + 00) · Carte Unique :{" "}
+            38 cases (1–36 + 0 + 00) · Mises en coins · Carte Unique :{" "}
             <strong className="tw:text-amber-300">{CASINO_EXCLUSIVE_CARDS.roulette.nom}</strong>
           </p>
         </div>
@@ -284,18 +278,22 @@ export function AmericanRouletteGame({
             <button
               type="button"
               onClick={handleSpin}
-              disabled={spinning || totalBet === 0}
+              disabled={spinning || effectiveBet <= 0}
               className="btn tw:mt-2 tw:w-full tw:border-2 tw:border-amber-300 tw:bg-amber-500 tw:font-black tw:text-slate-950 hover:tw:bg-amber-400"
             >
-              {spinning ? "La bille tourne…" : totalBet === 0 ? "Misez ≥ 1 carte" : "Lancer la bille !"}
+              {spinning
+                ? "La bille tourne…"
+                : effectiveBet <= 0
+                  ? "Coins insuffisants"
+                  : `Lancer la bille (${effectiveBet} coins)`}
             </button>
           </div>
         </div>
 
-        {/* Grille de paris interactive où poser ses cartes */}
+        {/* Grille de paris interactive où poser ses jetons */}
         <div className="tw:flex tw:flex-col tw:justify-center tw:gap-2">
           <p className="tw:text-xs tw:font-bold tw:text-emerald-200">
-            Cliquez sur une case du tapis pour y déposer vos cartes en mise :
+            Cliquez sur une case du tapis pour y placer votre mise en coins :
           </p>
 
           <div className="tw:overflow-x-auto">
@@ -319,9 +317,9 @@ export function AmericanRouletteGame({
                       }`}
                     >
                       {zeroVal}
-                      {active && totalBet > 0 && (
+                      {active && effectiveBet > 0 && (
                         <span className="tw:absolute tw:-right-1 tw:-top-1 tw:rounded-full tw:bg-amber-400 tw:px-1 tw:text-[9px] tw:font-black tw:text-slate-950">
-                          🃏{totalBet}
+                          🪙{effectiveBet}
                         </span>
                       )}
                     </button>
@@ -349,9 +347,9 @@ export function AmericanRouletteGame({
                         } ${active ? "tw:border-amber-300 tw:ring-2 tw:ring-amber-300" : "tw:border-white/20"}`}
                       >
                         {num}
-                        {active && totalBet > 0 && (
+                        {active && effectiveBet > 0 && (
                           <span className="tw:absolute tw:-right-1 tw:-top-1 tw:rounded-full tw:bg-amber-400 tw:px-1 tw:text-[9px] tw:font-black tw:text-slate-950">
-                            🃏{totalBet}
+                            🪙{effectiveBet}
                           </span>
                         )}
                       </button>
@@ -384,7 +382,7 @@ export function AmericanRouletteGame({
                       : "tw:border-white/20 tw:bg-black/35 tw:text-slate-200 hover:tw:bg-white/10"
                   }`}
                 >
-                  {d.label} {active && totalBet > 0 ? `(🃏${totalBet})` : ""}
+                  {d.label} {active && effectiveBet > 0 ? `(🪙${effectiveBet})` : ""}
                 </button>
               );
             })}
@@ -430,18 +428,19 @@ export function AmericanRouletteGame({
           outcome={result.outcome}
           title={result.title}
           subtitle={result.subtitle}
+          coinsDelta={result.coinsDelta}
           rewardCards={result.rewardCards}
           unlockedExclusive={result.unlockedExclusive}
         />
       )}
 
-      <CardBetSelector
+      <CoinBetSelector
         game="roulette"
-        collection={collection}
-        wager={wager}
-        onChangeWager={setWager}
+        coins={coins}
+        bet={bet}
+        onChangeBet={setBet}
         disabled={spinning}
-        onRequestRescuePack={onRequestRescuePack}
+        onRequestRescueCoins={onRequestRescueCoins}
         bonusMultiplier={selectedBet.type === "straight" ? 2.5 : selectedBet.type.startsWith("dozen") ? 1.5 : 1}
       />
     </div>

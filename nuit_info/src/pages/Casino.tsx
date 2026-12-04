@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
@@ -8,8 +8,8 @@ import CasinoScene3D from "../components/casino/CasinoScene3D";
 import { DeckHud } from "../components/casino/DeckHud";
 import { SlotMachineGame } from "../components/casino/SlotMachineGame";
 import { STARTER_DECK_COLLECTION } from "../data/cards";
-import type { CasinoGameId } from "../data/types";
-import type { Profile } from "../store/profile";
+import type { Card, CasinoGameId } from "../data/types";
+import { STARTING_COINS, type Profile } from "../store/profile";
 import { getCurrentProfile, saveProfile } from "../store/profileRepo";
 import { casinoAudio } from "../utils/casinoAudio";
 import { totalCardsInCollection } from "../utils/casinoRewards";
@@ -28,9 +28,12 @@ const RESCUE_PACK: Readonly<Record<string, number>> = {
   "N2-ESP-0005": 1,
 };
 
+const RESCUE_COINS_AMOUNT = 50;
+
 export default function Casino() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [guestCoins, setGuestCoins] = useState(STARTING_COINS);
   const [guestCollection, setGuestCollection] = useState<Record<string, number>>(() => ({
     ...STARTER_DECK_COLLECTION,
   }));
@@ -43,14 +46,20 @@ export default function Casino() {
   } | null>(null);
   const [muted, setMuted] = useState(false);
 
-  // Modale d'invitation à se connecter pour sauvegarder sa session si aucun profil connecté
   const [showSaveModal, setShowSaveModal] = useState(false);
+
+  const profileRef = useRef<Profile | null>(null);
+
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
 
   useEffect(() => {
     let active = true;
     const sync = async () => {
       const p = await getCurrentProfile();
       if (!active) return;
+      profileRef.current = p;
       setProfile(p);
       setLoading(false);
     };
@@ -79,19 +88,52 @@ export default function Casino() {
   }, [focusedGame]);
 
   const activeCollection = profile ? profile.collection : guestCollection;
+  const activeCoins = profile ? profile.coins : guestCoins;
 
-  const handleUpdateCollection = useCallback(
-    async (nextCollection: Record<string, number>) => {
-      if (profile) {
-        const updated: Profile = { ...profile, collection: nextCollection };
+  const handleUpdateCollection = useCallback(async (nextCollection: Record<string, number>) => {
+    const current = profileRef.current;
+    if (current) {
+      const updated: Profile = { ...current, collection: nextCollection };
+      setProfile(updated);
+      profileRef.current = updated;
+      await saveProfile(updated);
+      window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
+    } else {
+      setGuestCollection(nextCollection);
+    }
+  }, []);
+
+  const handleApplyCoinOutcome = useCallback(
+    async ({ coinsDelta, rewardCards = [] }: { coinsDelta: number; rewardCards?: Card[] }) => {
+      const current = profileRef.current;
+      if (current) {
+        const nextCollection = { ...current.collection };
+        for (const card of rewardCards) {
+          nextCollection[card.id] = (nextCollection[card.id] ?? 0) + 1;
+        }
+        const updated: Profile = {
+          ...current,
+          coins: Math.max(0, current.coins + coinsDelta),
+          collection: nextCollection,
+        };
         setProfile(updated);
+        profileRef.current = updated;
         await saveProfile(updated);
         window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       } else {
-        setGuestCollection(nextCollection);
+        setGuestCoins((prev) => Math.max(0, prev + coinsDelta));
+        if (rewardCards.length > 0) {
+          setGuestCollection((prev) => {
+            const next = { ...prev };
+            for (const card of rewardCards) {
+              next[card.id] = (next[card.id] ?? 0) + 1;
+            }
+            return next;
+          });
+        }
       }
     },
-    [profile]
+    [],
   );
 
   const handleClaimStarter = useCallback(() => {
@@ -111,6 +153,11 @@ export default function Casino() {
     casinoAudio.playWin(false);
     void handleUpdateCollection(merged);
   }, [activeCollection, handleUpdateCollection]);
+
+  const handleClaimRescueCoins = useCallback(() => {
+    casinoAudio.playWin(false);
+    void handleApplyCoinOutcome({ coinsDelta: RESCUE_COINS_AMOUNT });
+  }, [handleApplyCoinOutcome]);
 
   const toggleAudio = () => {
     const next = !muted;
@@ -173,46 +220,50 @@ export default function Casino() {
           />
         </div>
 
-        {/* HUD Supérieur (Navigation rapide + Son + Statut profil) */}
+        {/* HUD Supérieur (Navigation rapide + Son + Solde coins) */}
         <div className="tw:pointer-events-none tw:relative tw:z-20 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:p-3 sm:tw:p-4">
           <div className="tw:pointer-events-auto tw:flex tw:flex-wrap tw:items-center tw:gap-1.5 tw:rounded-2xl tw:border tw:border-amber-500/35 tw:bg-slate-950/85 tw:p-1.5 tw:backdrop-blur-md">
             <button
               type="button"
               onClick={() => handleTeleport("overview")}
-              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${focusedGame === null
-                ? "tw:bg-amber-500 tw:text-slate-950"
-                : "tw:text-slate-200 hover:tw:bg-white/10"
-                }`}
+              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${
+                focusedGame === null
+                  ? "tw:bg-amber-500 tw:text-slate-950"
+                  : "tw:text-slate-200 hover:tw:bg-white/10"
+              }`}
             >
               🏛️ Vue Salle
             </button>
             <button
               type="button"
               onClick={() => setFocusedGame("slot")}
-              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${focusedGame === "slot"
-                ? "tw:bg-amber-500 tw:text-slate-950"
-                : "tw:text-amber-200 hover:tw:bg-amber-500/20"
-                }`}
+              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${
+                focusedGame === "slot"
+                  ? "tw:bg-amber-500 tw:text-slate-950"
+                  : "tw:text-amber-200 hover:tw:bg-amber-500/20"
+              }`}
             >
               🎰 Machine à sous
             </button>
             <button
               type="button"
               onClick={() => setFocusedGame("blackjack")}
-              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${focusedGame === "blackjack"
-                ? "tw:bg-emerald-400 tw:text-slate-950"
-                : "tw:text-emerald-200 hover:tw:bg-emerald-500/20"
-                }`}
+              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${
+                focusedGame === "blackjack"
+                  ? "tw:bg-emerald-400 tw:text-slate-950"
+                  : "tw:text-emerald-200 hover:tw:bg-emerald-500/20"
+              }`}
             >
               🃏 Blackjack
             </button>
             <button
               type="button"
               onClick={() => setFocusedGame("roulette")}
-              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${focusedGame === "roulette"
-                ? "tw:bg-rose-400 tw:text-slate-950"
-                : "tw:text-rose-200 hover:tw:bg-rose-500/20"
-                }`}
+              className={`tw:rounded-xl tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:transition-colors ${
+                focusedGame === "roulette"
+                  ? "tw:bg-rose-400 tw:text-slate-950"
+                  : "tw:text-rose-200 hover:tw:bg-rose-500/20"
+              }`}
             >
               🎡 Roulette 00
             </button>
@@ -222,6 +273,24 @@ export default function Casino() {
             <span className="tw:hidden lg:tw:inline-flex tw:items-center tw:rounded-full tw:border tw:border-white/15 tw:bg-slate-950/80 tw:px-3 tw:py-1.5 tw:text-[11px] tw:font-medium tw:text-slate-300 tw:backdrop-blur-md">
               ZQSD / Flèches : marcher · Glisser souris : regarder · Clic : avancer ou jouer
             </span>
+
+            <span
+              className="tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:border-amber-400/50 tw:bg-slate-950/85 tw:px-3 tw:py-1.5 tw:text-xs tw:font-extrabold tw:text-amber-200 tw:tabular-nums tw:backdrop-blur-md"
+              title="Solde de coins"
+            >
+              <span aria-hidden="true">🪙</span>
+              <span>{activeCoins} coins</span>
+            </span>
+
+            {activeCoins <= 0 && (
+              <button
+                type="button"
+                onClick={handleClaimRescueCoins}
+                className="tw:rounded-full tw:border tw:border-emerald-400/60 tw:bg-emerald-500/25 tw:px-3 tw:py-1.5 tw:text-xs tw:font-bold tw:text-emerald-200 tw:backdrop-blur-md hover:tw:bg-emerald-500/35"
+              >
+                🪙 +50 coins de secours
+              </button>
+            )}
 
             {!profile ? (
               <button
@@ -276,9 +345,9 @@ export default function Casino() {
             <div className="tw:rounded-2xl tw:border tw:border-amber-400/45 tw:bg-slate-950/92 tw:p-4 tw:shadow-2xl tw:backdrop-blur-xl sm:tw:p-6">
               {focusedGame === "slot" && (
                 <SlotMachineGame
-                  collection={activeCollection}
-                  onUpdateCollection={(next) => void handleUpdateCollection(next)}
-                  onRequestRescuePack={handleClaimRescue}
+                  coins={activeCoins}
+                  onApplyCoinOutcome={(outcome) => void handleApplyCoinOutcome(outcome)}
+                  onRequestRescueCoins={handleClaimRescueCoins}
                   onSpinStateChange={handleSlotSpinChange}
                   onClose={() => setFocusedGame(null)}
                 />
@@ -293,9 +362,9 @@ export default function Casino() {
               )}
               {focusedGame === "roulette" && (
                 <AmericanRouletteGame
-                  collection={activeCollection}
-                  onUpdateCollection={(next) => void handleUpdateCollection(next)}
-                  onRequestRescuePack={handleClaimRescue}
+                  coins={activeCoins}
+                  onApplyCoinOutcome={(outcome) => void handleApplyCoinOutcome(outcome)}
+                  onRequestRescueCoins={handleClaimRescueCoins}
                   onSpinStateChange={handleRouletteSpinChange}
                   onClose={() => setFocusedGame(null)}
                 />
@@ -325,7 +394,7 @@ export default function Casino() {
               <h2 className="tw:text-lg tw:font-extrabold tw:text-white">Mode Démo · Connexion requise</h2>
               <p className="tw:mt-2 tw:text-sm tw:text-slate-300">
                 Vous jouez actuellement en mode démonstration avec un deck temporaire. Connectez-vous
-                ou créez un compte pour conserver votre collection de cartes.
+                ou créez un compte pour conserver votre collection de cartes et vos coins.
               </p>
 
               <div className="tw:mt-5 tw:flex tw:flex-wrap tw:justify-end tw:gap-2">

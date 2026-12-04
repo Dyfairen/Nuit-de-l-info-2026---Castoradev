@@ -425,7 +425,7 @@
     background-color: rgba(239, 68, 68, 0.16);
   }
 
-  /* Badge de points / jetons */
+  /* Badge de coins */
   .points-pill {
     display: inline-flex;
     align-items: center;
@@ -440,17 +440,17 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Animations sobres du gacha Wikimaster (GPU: transform + opacity uniquement) */
-  .wikimaster-pack-opening {
-    animation: wikimaster-pack-pulse 0.85s ease-in-out infinite;
+  /* Animations sobres du gacha du Musée (GPU: transform + opacity uniquement) */
+  .museum-pack-opening {
+    animation: museum-pack-pulse 0.85s ease-in-out infinite;
   }
 
-  .wikimaster-card-reveal {
-    animation: wikimaster-card-flip 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  .museum-card-reveal {
+    animation: museum-card-flip 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
-@keyframes wikimaster-pack-pulse {
+@keyframes museum-pack-pulse {
   0%,
   100% {
     transform: scale(1) rotate(0deg);
@@ -463,7 +463,7 @@
   }
 }
 
-@keyframes wikimaster-card-flip {
+@keyframes museum-card-flip {
   0% {
     opacity: 0;
     transform: perspective(900px) rotateY(75deg) scale(0.92);

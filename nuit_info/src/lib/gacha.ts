@@ -1,15 +1,27 @@
-// Logique pure du tirage gacha « à la Wikimaster » (probabilités, tirage, formatage du cooldown).
+// Logique pure du tirage gacha du Musée (probabilités, pack de 5 cartes, formatage du rechargement).
 
 import { CARDS, getCard } from "../data/cards";
 import { RARITIES, RARITY_IDS, type RarityId } from "../data/rarities";
 import type { Card } from "../data/types";
-import { addCard, getCopies, markPulled, type Profile } from "../store/profile";
+import {
+  addCards,
+  GACHA_CARDS_PER_PULL,
+  markPulled,
+  type Profile,
+} from "../store/profile";
+
+export interface GachaPulledCardEntry {
+  card: Card;
+  isNew: boolean;
+  copiesBefore: number;
+  copiesAfter: number;
+}
 
 export interface GachaPullOutcome {
   profile: Profile;
-  card: Card;
-  isNew: boolean;
-  copiesAfter: number;
+  cards: GachaPulledCardEntry[];
+  newCount: number;
+  duplicateCount: number;
 }
 
 /** Tire une rareté selon les probabilités officielles définies dans RARITIES. */
@@ -39,34 +51,50 @@ export function drawGachaCard(random: () => number = Math.random): Card {
 }
 
 /**
- * Exécute un tirage complet : vérifie/enregistre le cooldown, tire la carte et l'ajoute à la collection.
- * Lève une erreur si le joueur est encore en période de rechargement.
+ * Exécute un tirage complet d'un pack de 5 cartes :
+ * vérifie/décrémente le stock de tirages, tire 5 cartes et met à jour la collection.
  */
 export function executeFreeGachaPull(
   profile: Profile,
   now = Date.now(),
-  random: () => number = Math.random
+  random: () => number = Math.random,
 ): GachaPullOutcome {
-  const profileWithCooldown = markPulled(profile, now);
-  const card = drawGachaCard(random);
-  const { profile: updatedProfile, isNew } = addCard(profileWithCooldown, card.id, 1);
+  const profileWithPull = markPulled(profile, now);
+  const drawnCards = Array.from({ length: GACHA_CARDS_PER_PULL }, () => drawGachaCard(random));
+  const { profile: updatedProfile, entries } = addCards(
+    profileWithPull,
+    drawnCards.map((c) => c.id),
+  );
+
+  const cards: GachaPulledCardEntry[] = entries.map((entry, idx) => ({
+    card: drawnCards[idx],
+    isNew: entry.isNew,
+    copiesBefore: entry.copiesBefore,
+    copiesAfter: entry.copiesAfter,
+  }));
+
+  const newCount = cards.filter((c) => c.isNew).length;
+  const duplicateCount = cards.length - newCount;
 
   return {
     profile: updatedProfile,
-    card,
-    isNew,
-    copiesAfter: getCopies(updatedProfile, card.id),
+    cards,
+    newCount,
+    duplicateCount,
   };
 }
 
-/** Formate une durée en millisecondes au format HH:MM:SS pour le compte à rebours. */
+/** Formate une durée en millisecondes au format MM:SS (ou HH:MM:SS si >= 1 h). */
 export function formatCooldown(remainingMs: number): string {
   const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
 
-  return [hours, minutes, seconds].map((n) => String(n).padStart(2, "0")).join(":");
+  if (hours > 0) {
+    return [hours, minutes, seconds].map((n) => String(n).padStart(2, "0")).join(":");
+  }
+  return [minutes, seconds].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
 const RARITY_TOTAL_COUNTS: Readonly<Record<RarityId, number>> = (() => {

@@ -41,7 +41,7 @@ const SEED_ACCOUNTS = [
     firebasePassword: "admin-castor-2026",
     pseudo: "Admin",
     role: "admin",
-    points: 9999,
+    coins: 9999,
     collection: { ...STARTER_DECK_COLLECTION },
   },
   {
@@ -52,7 +52,7 @@ const SEED_ACCOUNTS = [
     firebasePassword: "test-castor-2026",
     pseudo: "Testeur",
     role: "user",
-    points: 100,
+    coins: 100,
     collection: { ...STARTER_DECK_COLLECTION },
   },
 ];
@@ -188,13 +188,15 @@ function buildUserAndCollectionPayloads(account, uid) {
     }
   }
 
+  const uniqueCards = Object.keys(normalizedCards).length;
   return {
     userDoc: {
       id: uid,
       pseudo: account.pseudo,
       role: account.role,
-      points: account.points,
-      lastGachaPullAt: null,
+      coins: account.coins,
+      gachaPulls: 10,
+      gachaRechargeAt: null,
       createdAt: now,
       updatedAt: now,
     },
@@ -202,7 +204,8 @@ function buildUserAndCollectionPayloads(account, uid) {
       userId: uid,
       cards: normalizedCards,
       totalCards,
-      uniqueCards: Object.keys(normalizedCards).length,
+      uniqueCards,
+      duplicateCards: Math.max(0, totalCards - uniqueCards),
       updatedAt: now,
     },
   };

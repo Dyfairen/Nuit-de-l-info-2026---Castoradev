@@ -124,9 +124,9 @@ export default function Header() {
           <div className="tw:hidden tw:md:flex tw:md:items-center tw:md:gap-3">
             {profile ? (
               <>
-                <span className="points-pill" title="Solde de points virtuels">
-                  <span aria-hidden="true">★</span>
-                  <span>{profile.points} pts</span>
+                <span className="points-pill" title="Solde de coins">
+                  <span aria-hidden="true">🪙</span>
+                  <span>{profile.coins} coins</span>
                 </span>
                 <span className="tw:max-w-[9rem] tw:truncate tw:text-sm tw:font-semibold tw:text-white">
                   {profile.pseudo}
@@ -198,7 +198,7 @@ export default function Header() {
               <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
                 <div className="tw:flex tw:items-center tw:gap-2.5">
                   <span className="tw:text-sm tw:font-semibold tw:text-white">{profile.pseudo}</span>
-                  <span className="points-pill">{profile.points} pts</span>
+                  <span className="points-pill">{profile.coins} coins</span>
                 </div>
                 <button
                   type="button"

@@ -168,6 +168,7 @@ interface RewardOutcomeBannerProps {
   outcome: "win" | "lose" | "push";
   title: string;
   subtitle: string;
+  coinsDelta?: number;
   rewardCards?: Card[];
   unlockedExclusive?: boolean;
 }
@@ -176,6 +177,7 @@ export function RewardOutcomeBanner({
   outcome,
   title,
   subtitle,
+  coinsDelta,
   rewardCards = [],
   unlockedExclusive = false,
 }: RewardOutcomeBannerProps) {
@@ -193,11 +195,24 @@ export function RewardOutcomeBanner({
           <p className="tw:text-base tw:font-extrabold tw:text-white">{title}</p>
           <p className="tw:mt-0.5 tw:text-xs tw:text-slate-200">{subtitle}</p>
         </div>
-        {unlockedExclusive && (
-          <span className="tw:rounded-full tw:border tw:border-amber-300 tw:bg-amber-500/25 tw:px-3 tw:py-1 tw:text-xs tw:font-extrabold tw:text-amber-200">
-            ★ CARTE UNIQUE DÉBLOQUÉE !
-          </span>
-        )}
+        <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+          {typeof coinsDelta === "number" && coinsDelta !== 0 && (
+            <span
+              className={`tw:rounded-full tw:border tw:px-3 tw:py-1 tw:text-xs tw:font-extrabold tw:tabular-nums ${
+                coinsDelta > 0
+                  ? "tw:border-emerald-400/60 tw:bg-emerald-500/20 tw:text-emerald-200"
+                  : "tw:border-rose-400/50 tw:bg-rose-500/20 tw:text-rose-200"
+              }`}
+            >
+              {coinsDelta > 0 ? `+${coinsDelta}` : coinsDelta} coins
+            </span>
+          )}
+          {unlockedExclusive && (
+            <span className="tw:rounded-full tw:border tw:border-amber-300 tw:bg-amber-500/25 tw:px-3 tw:py-1 tw:text-xs tw:font-extrabold tw:text-amber-200">
+              ★ CARTE UNIQUE DÉBLOQUÉE !
+            </span>
+          )}
+        </div>
       </div>
 
       {rewardCards.length > 0 && (

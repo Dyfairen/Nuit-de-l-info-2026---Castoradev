@@ -18,7 +18,7 @@ export interface DropProbabilityRow {
 export function computeStakePower(wager: CardWagerItem[]): number {
   return wager.reduce((sum, item) => {
     const card = getCard(item.cardId);
-    return sum + (card ? card.valeurPointsDefausse * item.count : 0);
+    return sum + (card ? card.valeurCoinsDefausse * item.count : 0);
   }, 0);
 }
 

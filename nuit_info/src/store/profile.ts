@@ -3,11 +3,17 @@
 
 import { getCard } from "../data/cards";
 
-/** Délai entre deux tirages gratuits du gacha (à ajuster en partie 3). */
-export const GACHA_COOLDOWN_MS = 4 * 60 * 60 * 1000;
+/** Nombre de cartes tirées par pack gacha. */
+export const GACHA_CARDS_PER_PULL = 5;
 
-/** Points offerts à la création d'un profil. */
-export const STARTING_POINTS = 100;
+/** Capacité maximale de tirages stockables. */
+export const GACHA_MAX_PULLS = 10;
+
+/** Délai de régénération de +1 tirage (10 minutes). */
+export const GACHA_RECHARGE_INTERVAL_MS = 10 * 60 * 1000;
+
+/** Coins offerts à la création d'un profil. */
+export const STARTING_COINS = 100;
 
 export type UserRole = "admin" | "user";
 
@@ -15,9 +21,11 @@ export interface Profile {
   id: string;
   pseudo: string;
   role: UserRole;
-  points: number;
-  /** Date du dernier tirage gratuit (epoch ms), null si jamais tiré. */
-  lastGachaPullAt: number | null;
+  coins: number;
+  /** Nombre de tirages enregistrés lors du dernier horodatage (0..GACHA_MAX_PULLS). */
+  gachaPulls: number;
+  /** Horodatage (epoch ms) de début du cycle de recharge en cours, ou null si stock plein (10/10). */
+  gachaRechargeAt: number | null;
   /** Nombre d'exemplaires possédés par id de carte. */
   collection: Record<string, number>;
   createdAt: number;
@@ -37,8 +45,9 @@ export function createProfile(
     id,
     pseudo: pseudo.trim(),
     role,
-    points: STARTING_POINTS,
-    lastGachaPullAt: null,
+    coins: STARTING_COINS,
+    gachaPulls: GACHA_MAX_PULLS,
+    gachaRechargeAt: null,
     collection: {},
     createdAt: now,
   };
@@ -68,6 +77,45 @@ export function addCard(profile: Profile, cardId: string, count = 1): AddCardRes
   };
 }
 
+export interface AddCardsEntry {
+  cardId: string;
+  isNew: boolean;
+  copiesBefore: number;
+  copiesAfter: number;
+}
+
+export interface AddCardsResult {
+  profile: Profile;
+  entries: AddCardsEntry[];
+}
+
+/**
+ * Ajoute un lot de cartes à la collection en gérant correctement les doublons
+ * y compris lorsqu'une même carte apparaît plusieurs fois dans le même tirage.
+ */
+export function addCards(profile: Profile, cardIds: readonly string[]): AddCardsResult {
+  const nextCollection = { ...profile.collection };
+  const entries: AddCardsEntry[] = [];
+
+  for (const cardId of cardIds) {
+    if (!getCard(cardId)) throw new Error(`Carte inconnue : ${cardId}`);
+    const copiesBefore = nextCollection[cardId] ?? 0;
+    const copiesAfter = copiesBefore + 1;
+    nextCollection[cardId] = copiesAfter;
+    entries.push({
+      cardId,
+      isNew: copiesBefore === 0,
+      copiesBefore,
+      copiesAfter,
+    });
+  }
+
+  return {
+    profile: { ...profile, collection: nextCollection },
+    entries,
+  };
+}
+
 export interface DiscardOptions {
   /** Si true, interdit de défausser le dernier exemplaire (ne défausse que les doublons). */
   keepOne?: boolean;
@@ -79,16 +127,16 @@ export function discardableCopies(profile: Profile, cardId: string, { keepOne = 
   return keepOne ? Math.max(0, copies - 1) : copies;
 }
 
-/** Points gagnés si l'on défausse `count` exemplaires (pour l'afficher avant confirmation). */
+/** Coins gagnés si l'on défausse `count` exemplaires (pour l'afficher avant confirmation). */
 export function discardValue(cardId: string, count: number): number {
   const card = getCard(cardId);
   if (!card) throw new Error(`Carte inconnue : ${cardId}`);
-  return card.valeurPointsDefausse * count;
+  return card.valeurCoinsDefausse * count;
 }
 
 export interface DiscardResult {
   profile: Profile;
-  pointsGagnes: number;
+  coinsGagnes: number;
 }
 
 export function discard(profile: Profile, cardId: string, count: number, options: DiscardOptions = {}): DiscardResult {
@@ -96,50 +144,126 @@ export function discard(profile: Profile, cardId: string, count: number, options
   const max = discardableCopies(profile, cardId, options);
   if (count > max) throw new Error(`Impossible de défausser ${count} exemplaire(s) : ${max} disponible(s).`);
 
-  const pointsGagnes = discardValue(cardId, count);
+  const coinsGagnes = discardValue(cardId, count);
   const collection = { ...profile.collection };
   const restant = getCopies(profile, cardId) - count;
   if (restant > 0) collection[cardId] = restant;
   else delete collection[cardId];
 
   return {
-    profile: { ...profile, collection, points: profile.points + pointsGagnes },
-    pointsGagnes,
+    profile: { ...profile, collection, coins: profile.coins + coinsGagnes },
+    coinsGagnes,
   };
 }
 
-// ——— Points ———
+// ——— Coins ———
 
-export function spendPoints(profile: Profile, amount: number): Profile {
+export function spendCoins(profile: Profile, amount: number): Profile {
   if (amount < 0) throw new Error("Montant négatif.");
-  if (profile.points < amount) throw new Error("Points insuffisants.");
-  return { ...profile, points: profile.points - amount };
+  if (profile.coins < amount) throw new Error("Coins insuffisants.");
+  return { ...profile, coins: profile.coins - amount };
 }
 
-// ——— Cooldown du gacha ———
+export function addCoins(profile: Profile, amount: number): Profile {
+  if (amount < 0) throw new Error("Montant négatif.");
+  return { ...profile, coins: profile.coins + amount };
+}
 
-/** Temps restant (ms) avant le prochain tirage gratuit ; 0 si disponible. */
-export function cooldownRemaining(profile: Profile, now = Date.now()): number {
-  if (profile.lastGachaPullAt === null) return 0;
-  return Math.max(0, profile.lastGachaPullAt + GACHA_COOLDOWN_MS - now);
+// ——— Stock et recharge du gacha (max 10, +1 toutes les 10 min) ———
+
+export interface GachaRechargeState {
+  availablePulls: number;
+  maxPulls: number;
+  /** Temps restant (ms) avant le prochain +1 tirage ; 0 si le stock est déjà à 10/10. */
+  nextRechargeMs: number;
+  /** Temps restant (ms) pour atteindre le stock maximal de 10 tirages. */
+  fullRechargeMs: number;
+  isFull: boolean;
+  /** Ancre temporelle du cycle de 10 min en cours, ou null si stock plein. */
+  effectiveAnchor: number | null;
+}
+
+export function getGachaState(profile: Profile, now = Date.now()): GachaRechargeState {
+  const storedPulls = Math.max(0, Math.min(GACHA_MAX_PULLS, Math.floor(profile.gachaPulls)));
+
+  if (storedPulls >= GACHA_MAX_PULLS || profile.gachaRechargeAt === null) {
+    return {
+      availablePulls: GACHA_MAX_PULLS,
+      maxPulls: GACHA_MAX_PULLS,
+      nextRechargeMs: 0,
+      fullRechargeMs: 0,
+      isFull: true,
+      effectiveAnchor: null,
+    };
+  }
+
+  const elapsed = Math.max(0, now - profile.gachaRechargeAt);
+  const regenerated = Math.floor(elapsed / GACHA_RECHARGE_INTERVAL_MS);
+  const availablePulls = Math.min(GACHA_MAX_PULLS, storedPulls + regenerated);
+
+  if (availablePulls >= GACHA_MAX_PULLS) {
+    return {
+      availablePulls: GACHA_MAX_PULLS,
+      maxPulls: GACHA_MAX_PULLS,
+      nextRechargeMs: 0,
+      fullRechargeMs: 0,
+      isFull: true,
+      effectiveAnchor: null,
+    };
+  }
+
+  const effectiveAnchor = profile.gachaRechargeAt + regenerated * GACHA_RECHARGE_INTERVAL_MS;
+  const remainder = elapsed % GACHA_RECHARGE_INTERVAL_MS;
+  const nextRechargeMs = GACHA_RECHARGE_INTERVAL_MS - remainder;
+  const pullsMissing = GACHA_MAX_PULLS - availablePulls;
+  const fullRechargeMs = nextRechargeMs + (pullsMissing - 1) * GACHA_RECHARGE_INTERVAL_MS;
+
+  return {
+    availablePulls,
+    maxPulls: GACHA_MAX_PULLS,
+    nextRechargeMs,
+    fullRechargeMs,
+    isFull: false,
+    effectiveAnchor,
+  };
+}
+
+/** Temps restant (ms) avant le prochain +1 tirage ; 0 si stock plein. */
+export function nextRechargeRemaining(profile: Profile, now = Date.now()): number {
+  return getGachaState(profile, now).nextRechargeMs;
 }
 
 export function canPull(profile: Profile, now = Date.now()): boolean {
-  return cooldownRemaining(profile, now) === 0;
+  return getGachaState(profile, now).availablePulls > 0;
 }
 
 export function markPulled(profile: Profile, now = Date.now()): Profile {
-  if (!canPull(profile, now)) throw new Error("Le tirage est encore en recharge.");
-  return { ...profile, lastGachaPullAt: now };
+  const state = getGachaState(profile, now);
+  if (state.availablePulls <= 0) {
+    throw new Error("Aucun tirage disponible pour le moment. Recharge en cours.");
+  }
+  const nextPulls = state.availablePulls - 1;
+  const nextAnchor = state.effectiveAnchor ?? now;
+  return {
+    ...profile,
+    gachaPulls: nextPulls,
+    gachaRechargeAt: nextAnchor,
+  };
 }
 
 // ——— Statistiques ———
 
 export function collectionStats(profile: Profile, totalCards: number) {
   const counts = Object.values(profile.collection);
+  const decouvertes = counts.filter((n) => n > 0).length;
+  const totalExemplaires = counts.reduce((sum, n) => sum + Math.max(0, n), 0);
+  const doublons = counts.reduce((sum, n) => sum + Math.max(0, n - 1), 0);
+  const modelesAvecDoublons = counts.filter((n) => n > 1).length;
   return {
-    decouvertes: counts.filter((n) => n > 0).length,
+    decouvertes,
     total: totalCards,
-    doublons: counts.reduce((sum, n) => sum + Math.max(0, n - 1), 0),
+    totalExemplaires,
+    doublons,
+    modelesAvecDoublons,
   };
 }

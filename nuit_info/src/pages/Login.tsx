@@ -143,7 +143,7 @@ export default function Login() {
       {mode === "login" ? (
         <AuthCard
           title="Connexion"
-          subtitle="Retrouvez votre collection et vos points."
+          subtitle="Retrouvez votre collection et vos coins."
           footer={
             <>
               Pas encore de compte ?{" "}

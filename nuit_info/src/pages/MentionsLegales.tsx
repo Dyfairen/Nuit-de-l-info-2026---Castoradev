@@ -2,17 +2,23 @@ import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
-import { CARDS } from "../data/cards";
+import { CARDS, CASINO_EXCLUSIVE_CARDS } from "../data/cards";
 import { RARITIES, RARITY_IDS } from "../data/rarities";
-import { collectionStats, type Profile } from "../store/profile";
+import {
+  collectionStats,
+  GACHA_CARDS_PER_PULL,
+  GACHA_MAX_PULLS,
+  STARTING_COINS,
+  type Profile,
+} from "../store/profile";
 import { deleteProfile, getCurrentProfile } from "../store/profileRepo";
 
 const SUMMARY_LINKS = [
   { id: "editeur", label: "1. Éditeur & Cadre du projet" },
   { id: "hebergement", label: "2. Hébergement & Infrastructure" },
-  { id: "donnees", label: "3. Données personnelles & Stockage local" },
-  { id: "cookies", label: "4. Cookies, traceurs & Mesure d'audience" },
-  { id: "jeu-responsable", label: "5. Mécaniques Gacha, Casino & Probabilités" },
+  { id: "donnees", label: "3. Données personnelles & Base de données (RGPD)" },
+  { id: "cookies", label: "4. Cookies, traceurs & Stockage technique" },
+  { id: "jeu-responsable", label: "5. Mécaniques Gacha, Casino 3D & Probabilités" },
   { id: "propriete", label: "6. Propriété intellectuelle & Licences" },
   { id: "accessibilite", label: "7. Accessibilité & Éco-conception" },
 ];
@@ -46,14 +52,14 @@ export default function MentionsLegales() {
     };
   }, []);
 
-  const handleDeleteLocalData = async () => {
+  const handleDeleteProfileData = async () => {
     if (!profile) return;
     const deletedPseudo = profile.pseudo;
     await deleteProfile(profile.id);
     setProfile(null);
     setConfirmDelete(false);
     setDeletedMessage(
-      `Le profil « ${deletedPseudo} » et ses données locales ont été supprimés de ce navigateur.`
+      `Le profil « ${deletedPseudo} », sa collection en base de données et son cache local ont été supprimés.`,
     );
     window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
   };
@@ -66,7 +72,7 @@ export default function MentionsLegales() {
         <title>Mentions légales &amp; Confidentialité — Musée des réussites de l&apos;Humanité</title>
         <meta
           name="description"
-          content="Mentions légales, transparence sur le stockage local, politique de confidentialité et probabilités du projet Musée des réussites de l'Humanité (Les castordevs, Nuit de l'Info 2026)."
+          content="Mentions légales, transparence sur la base de données Cloud Firestore, politique de confidentialité et probabilités du Gacha et du Casino 3D du Musée des réussites de l'Humanité."
         />
       </Helmet>
 
@@ -86,7 +92,7 @@ export default function MentionsLegales() {
             .
           </p>
           <p className="tw:mt-2 tw:text-xs tw:text-[var(--color-museum-muted)]">
-            Dernière mise à jour : 3 décembre 2026
+            Dernière mise à jour : 4 décembre 2026
           </p>
         </header>
 
@@ -120,8 +126,11 @@ export default function MentionsLegales() {
                 </p>
                 <ul className="tw:mt-2 tw:list-disc tw:space-y-1 tw:pl-4 tw:text-xs tw:text-[var(--color-museum-text)]">
                   <li>Aucun cookie publicitaire ni traceur tiers.</li>
-                  <li>Aucune donnée personnelle envoyée à un serveur tiers.</li>
-                  <li>Aucun argent réel : points et tirages 100 % fictifs.</li>
+                  <li>
+                    Données minimales hébergées uniquement sur Firebase / Cloud Firestore pour votre
+                    compte et votre collection.
+                  </li>
+                  <li>Aucun argent réel : coins et tirages 100 % fictifs.</li>
                 </ul>
               </div>
             </nav>
@@ -173,11 +182,14 @@ export default function MentionsLegales() {
                   serveur local de développement).
                 </p>
                 <p>
-                  L&apos;authentification et la persistance des profils de jeu s&apos;appuient sur{" "}
+                  L&apos;authentification, la base de données des collections et la sauvegarde des
+                  profils s&apos;appuient sur{" "}
                   <strong className="tw:font-semibold tw:text-white">
                     Firebase Authentication et Cloud Firestore (Google)
-                  </strong>
-                  , complétés par un cache technique dans votre navigateur.
+                  </strong>{" "}
+                  (ou sur les émulateurs Firebase locaux en environnement de développement),
+                  complétés par un cache technique dans votre navigateur en cas d&apos;indisponibilité
+                  réseau.
                 </p>
               </div>
             </section>
@@ -185,7 +197,7 @@ export default function MentionsLegales() {
             {/* 3. Données personnelles & Base de données */}
             <section id="donnees" className="museum-panel tw:scroll-mt-24 tw:p-6">
               <h2 className="tw:text-xl tw:font-bold tw:text-white">
-                3. Données personnelles &amp; Stockage (RGPD)
+                3. Données personnelles &amp; Base de données (RGPD)
               </h2>
               <div className="tw:mt-4 tw:space-y-3 tw:text-sm tw:text-[var(--color-museum-muted)]">
                 <p>
@@ -201,17 +213,35 @@ export default function MentionsLegales() {
                     IndexedDB ou en session d&apos;onglet).
                   </li>
                   <li>
-                    <strong className="tw:font-semibold tw:text-white">Cloud Firestore</strong>{" "}
-                    (<code className="tw:text-white">users/&#123;uid&#125;</code>,{" "}
-                    <code className="tw:text-white">collections/&#123;uid&#125;</code> et référentiel{" "}
-                    <code className="tw:text-white">cards/&#123;cardId&#125;</code> en Base64) et cache{" "}
-                    <code className="tw:text-white">castordevs:v1:profiles</code> : pseudonyme
-                    choisi (3 à 20 caractères), solde de points virtuels, horodatage du dernier
-                    tirage gratuit gacha, collection de cartes et date de création du profil.
+                    <strong className="tw:font-semibold tw:text-white">
+                      Cloud Firestore — table <code className="tw:text-white">users/&#123;uid&#125;</code>
+                    </strong>{" "}
+                    : pseudonyme choisi (3 à 20 caractères), rôle (<code className="tw:text-white">user</code>{" "}
+                    ou <code className="tw:text-white">admin</code>), solde de coins virtuels, réserve
+                    de tirages gacha (<code className="tw:text-white">gachaPulls</code> de 0 à{" "}
+                    {GACHA_MAX_PULLS}), horodatage de recharge (<code className="tw:text-white">gachaRechargeAt</code>)
+                    et dates de création/mise à jour.
+                  </li>
+                  <li>
+                    <strong className="tw:font-semibold tw:text-white">
+                      Cloud Firestore — table <code className="tw:text-white">collections/&#123;uid&#125;</code>
+                    </strong>{" "}
+                    : collection de cartes possédées stockée côté base de données (compteur
+                    d&apos;exemplaires par identifiant de carte, nombre total de cartes, nombre de
+                    modèles uniques et nombre de doublons).
+                  </li>
+                  <li>
+                    <strong className="tw:font-semibold tw:text-white">
+                      Cache navigateur <code className="tw:text-white">castordevs:v1:profiles</code>
+                    </strong>{" "}
+                    : copie technique locale utilisée uniquement pour fluidifier l&apos;affichage et
+                    assurer la continuité hors-ligne.
                   </li>
                 </ul>
                 <p>
-                  <strong className="tw:font-semibold tw:text-white">Base légale &amp; durée de conservation :</strong>{" "}
+                  <strong className="tw:font-semibold tw:text-white">
+                    Base légale &amp; durée de conservation :
+                  </strong>{" "}
                   ces données reposent sur votre consentement lors de la création de compte et
                   restent conservées tant que vous ne les supprimez pas. Aucune donnée n&apos;est
                   vendue ou utilisée à des fins publicitaires.
@@ -239,10 +269,10 @@ export default function MentionsLegales() {
                       Profil actif détecté :{" "}
                       <strong className="tw:text-white">{profile.pseudo}</strong> ·{" "}
                       <span className="tw:text-[var(--color-museum-accent-light)]">
-                        {profile.points} pts
+                        {profile.coins} coins
                       </span>{" "}
-                      · {stats.decouvertes}/{stats.total} cartes découvertes ({stats.doublons}{" "}
-                      doublon{stats.doublons > 1 ? "s" : ""}).
+                      · {stats.decouvertes}/{stats.total} modèles découverts ({stats.totalExemplaires}{" "}
+                      exemplaires dont {stats.doublons} doublon{stats.doublons > 1 ? "s" : ""}).
                     </p>
 
                     {!confirmDelete ? (
@@ -251,13 +281,13 @@ export default function MentionsLegales() {
                         onClick={() => setConfirmDelete(true)}
                         className="btn btn-danger"
                       >
-                        Supprimer mon profil et mes données locales
+                        Supprimer mon profil, ma collection et mes données
                       </button>
                     ) : (
                       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
                         <button
                           type="button"
-                          onClick={() => void handleDeleteLocalData()}
+                          onClick={() => void handleDeleteProfileData()}
                           className="btn btn-danger"
                         >
                           Confirmer la suppression définitive
@@ -290,7 +320,7 @@ export default function MentionsLegales() {
             {/* 4. Cookies et traceurs */}
             <section id="cookies" className="museum-panel tw:scroll-mt-24 tw:p-6">
               <h2 className="tw:text-xl tw:font-bold tw:text-white">
-                4. Cookies, traceurs &amp; Mesure d&apos;audience
+                4. Cookies, traceurs &amp; Stockage technique
               </h2>
               <div className="tw:mt-4 tw:space-y-3 tw:text-sm tw:text-[var(--color-museum-muted)]">
                 <p>
@@ -299,11 +329,11 @@ export default function MentionsLegales() {
                   profilage comportemental.
                 </p>
                 <p>
-                  Le stockage local (<code className="tw:text-white">localStorage</code>) mentionné à
-                  la section 3 est exclusivement technique et nécessaire au fonctionnement du service
-                  demandé par l&apos;utilisateur (sauvegarde de sa session et de sa collection). À ce
-                  titre, aucune bannière de consentement trompeuse (« dark pattern ») n&apos;est
-                  affichée.
+                  Le stockage navigateur utilisé (IndexedDB / session pour les jetons Firebase Auth
+                  et <code className="tw:text-white">localStorage</code> pour le cache technique
+                  mentionné à la section 3) est exclusivement nécessaire au fonctionnement du service
+                  demandé par l&apos;utilisateur. À ce titre, aucune bannière de consentement
+                  trompeuse (« dark pattern ») n&apos;est affichée.
                 </p>
               </div>
             </section>
@@ -311,23 +341,40 @@ export default function MentionsLegales() {
             {/* 5. Mécaniques Gacha & Casino fictif */}
             <section id="jeu-responsable" className="museum-panel tw:scroll-mt-24 tw:p-6">
               <h2 className="tw:text-xl tw:font-bold tw:text-white">
-                5. Mécaniques Gacha, Casino &amp; Probabilités transparentes
+                5. Mécaniques Gacha, Casino 3D &amp; Probabilités transparentes
               </h2>
-              <div className="tw:mt-4 tw:space-y-3 tw:text-sm tw:text-[var(--color-museum-muted)]">
+              <div className="tw:mt-4 tw:space-y-4 tw:text-sm tw:text-[var(--color-museum-muted)]">
                 <p>
                   Bien que l&apos;application s&apos;inspire des mécaniques ludiques de{" "}
-                  <em>gacha</em> et de machine à sous (« casino »),{" "}
+                  <em>gacha</em> et de jeux de casino,{" "}
                   <strong className="tw:font-semibold tw:text-white">
                     aucun argent réel, aucune cryptomonnaie et aucun achat intégré ne sont mis en
                     jeu
                   </strong>
-                  . Les points sont exclusivement virtuels, attribués gratuitement à la création du
-                  profil et obtenus par la défausse de cartes virtuelles.
+                  . Chaque joueur démarre gratuitement avec{" "}
+                  <strong className="tw:text-white">{STARTING_COINS} coins virtuels</strong> et peut
+                  en obtenir en défaussant des cartes depuis sa{" "}
+                  <Link
+                    to="/collection"
+                    className="tw:font-semibold tw:text-[var(--color-museum-accent-light)] tw:underline"
+                  >
+                    Collection
+                  </Link>{" "}
+                  ou en jouant au Casino 3D.
                 </p>
-                <p>
-                  Par souci de transparence, voici les taux de tirage et valeurs de défausse définis
-                  dans le code source du jeu pour le gacha standard :
-                </p>
+
+                <div className="tw:space-y-2 tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/60 tw:p-4">
+                  <h3 className="tw:text-sm tw:font-bold tw:text-white">
+                    Gacha du Musée ({GACHA_CARDS_PER_PULL} cartes par pack · réserve de {GACHA_MAX_PULLS} tirages)
+                  </h3>
+                  <p className="tw:text-xs tw:leading-relaxed">
+                    Chaque ouverture tire {GACHA_CARDS_PER_PULL} cartes aléatoires parmi les cartes
+                    du catalogue (hors cartes exclusives du Casino). La réserve maximale est de{" "}
+                    {GACHA_MAX_PULLS} tirages et se recharge automatiquement au rythme de{" "}
+                    <strong className="tw:text-white">+1 tirage toutes les 10 minutes</strong> sans
+                    pouvoir dépasser {GACHA_MAX_PULLS}.
+                  </p>
+                </div>
 
                 <div className="tw:overflow-x-auto tw:rounded-xl tw:border tw:border-[var(--color-museum-border)]">
                   <table className="tw:w-full tw:border-collapse tw:text-left tw:text-sm">
@@ -358,13 +405,42 @@ export default function MentionsLegales() {
                               {Math.round(rarity.tauxGacha * 100)} %
                             </td>
                             <td className="tw:px-4 tw:py-3 tw:text-[var(--color-museum-accent-light)]">
-                              +{rarity.valeurPointsDefausse} pts
+                              +{rarity.valeurCoinsDefausse} coins
                             </td>
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
+                </div>
+
+                <div className="tw:space-y-2 tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/60 tw:p-4">
+                  <h3 className="tw:text-sm tw:font-bold tw:text-white">
+                    Casino 3D (Machine à sous, Roulette Américaine 00 &amp; Blackjack)
+                  </h3>
+                  <ul className="tw:list-disc tw:space-y-1.5 tw:pl-5 tw:text-xs tw:leading-relaxed">
+                    <li>
+                      <strong className="tw:text-white">Machine à sous &amp; Roulette 00</strong> :
+                      les mises se font exclusivement en <strong className="tw:text-white">coins</strong>{" "}
+                      (vos cartes ne sont jamais risquées ni perdues). Les victoires rapportent des
+                      coins (jusqu&apos;à ×10 à la machine à sous et 35:1 en numéro plein à la
+                      roulette) ainsi que des cartes bonus.
+                    </li>
+                    <li>
+                      <strong className="tw:text-white">Blackjack</strong> : les mises engagent des
+                      cartes sélectionnées de votre deck ; une victoire conserve votre mise et
+                      attribue des cartes bonus, une égalité restitue intégralement la mise.
+                    </li>
+                    <li>
+                      <strong className="tw:text-white">Cartes uniques exclusives &amp; transparence</strong>{" "}
+                      : chaque zone permet de débloquer une carte exclusive (
+                      <em>{CASINO_EXCLUSIVE_CARDS.slot.nom}</em>,{" "}
+                      <em>{CASINO_EXCLUSIVE_CARDS.blackjack.nom}</em>,{" "}
+                      <em>{CASINO_EXCLUSIVE_CARDS.roulette.nom}</em>). La table exacte des
+                      probabilités de cartes bonus ajustée à votre mise est affichée directement
+                      dans l&apos;interface de chaque jeu avant de lancer une partie.
+                    </li>
+                  </ul>
                 </div>
               </div>
             </section>
@@ -378,12 +454,15 @@ export default function MentionsLegales() {
                 <p>
                   Les textes de présentation et l&apos;interface du site sont réalisés par
                   l&apos;équipe <strong className="tw:font-semibold tw:text-white">Les castordevs</strong>{" "}
-                  pour la Nuit de l&apos;Info 2026. Les cartes datées après décembre 2026
-                  correspondent à des scénarios fictifs et prospectifs explicitement signalés comme
-                  tels dans le catalogue.
+                  pour la Nuit de l&apos;Info 2026. Le catalogue rassemble{" "}
+                  {CARDS.length.toLocaleString("fr-FR")} cartes (2006–2046) réparties en 13 galeries ;
+                  les cartes datées après décembre 2026 ou marquées comme prospectives correspondent à
+                  des scénarios fictifs explicitement signalés comme tels.
                 </p>
                 <p>
-                  La typographie{" "}
+                  Les illustrations photographiques associées aux fiches proviennent de Wikimedia
+                  Commons et restent soumises à leurs licences libres respectives, avec repli sur
+                  des icônes vectorielles inline. La typographie{" "}
                   <strong className="tw:font-semibold tw:text-white">Montserrat</strong> est
                   auto-hébergée localement sous licence{" "}
                   <strong className="tw:font-semibold tw:text-white">
@@ -409,8 +488,9 @@ export default function MentionsLegales() {
                 <p>
                   Dans une logique de sobriété logicielle et matérielle (défis <em>GreenSkill</em>{" "}
                   et <em>Le dRAMe de la pénurie</em>), l&apos;application privilégie le chargement
-                  paresseux des pages (<em>lazy loading</em>), des icônes vectorielles inline et
-                  l&apos;absence de scripts tiers lourds.
+                  paresseux des pages (<em>lazy loading</em>), la pagination de la collection (48
+                  cartes par page), les compteurs temps réel conditionnels, les icônes vectorielles
+                  inline et l&apos;absence de scripts tiers publicitaires.
                 </p>
               </div>
             </section>

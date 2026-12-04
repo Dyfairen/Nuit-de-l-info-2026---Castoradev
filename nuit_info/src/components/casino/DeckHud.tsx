@@ -211,7 +211,7 @@ export function DeckHud({ collection, onResetOrClaimPack }: DeckHudProps) {
                 Exemplaires possédés : <strong className="tw:text-white">{collection[inspectedCard.id] ?? 0}</strong>
               </span>
               <span className="tw:font-bold tw:text-amber-300">
-                Puissance de mise : {inspectedCard.valeurPointsDefausse} ★
+                Puissance de mise : {inspectedCard.valeurCoinsDefausse} ★
               </span>
             </div>
           </div>

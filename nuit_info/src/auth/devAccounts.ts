@@ -3,7 +3,7 @@
 // `admin`/`admin` et `test`/`test` sont mappés ici uniquement en mode DEV.
 
 import { STARTER_DECK_COLLECTION } from "../data/cards";
-import { STARTING_POINTS, type Profile, type UserRole } from "../store/profile";
+import { GACHA_MAX_PULLS, STARTING_COINS, type Profile, type UserRole } from "../store/profile";
 
 export interface DevAccount {
   key: "admin" | "test";
@@ -14,7 +14,7 @@ export interface DevAccount {
   firebasePassword: string;
   pseudo: string;
   role: UserRole;
-  initialPoints: number;
+  initialCoins: number;
   initialCollection: Record<string, number>;
 }
 
@@ -31,7 +31,7 @@ export const DEV_ACCOUNTS: readonly DevAccount[] = import.meta.env.DEV
         firebasePassword: "admin-castor-2026",
         pseudo: "Admin",
         role: "admin",
-        initialPoints: 9999,
+        initialCoins: 9999,
         initialCollection: { ...STARTER_DECK_COLLECTION },
       },
       {
@@ -43,7 +43,7 @@ export const DEV_ACCOUNTS: readonly DevAccount[] = import.meta.env.DEV
         firebasePassword: "test-castor-2026",
         pseudo: "Testeur",
         role: "user",
-        initialPoints: STARTING_POINTS,
+        initialCoins: STARTING_COINS,
         initialCollection: { ...STARTER_DECK_COLLECTION },
       },
     ]
@@ -75,8 +75,9 @@ export function buildDevProfile(account: DevAccount, now = Date.now()): Profile 
     id: account.uid,
     pseudo: account.pseudo,
     role: account.role,
-    points: account.initialPoints,
-    lastGachaPullAt: null,
+    coins: account.initialCoins,
+    gachaPulls: GACHA_MAX_PULLS,
+    gachaRechargeAt: null,
     collection: { ...account.initialCollection },
     createdAt: now,
   };

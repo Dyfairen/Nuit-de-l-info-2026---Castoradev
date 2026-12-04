@@ -104,7 +104,7 @@ export const CARDS: readonly Card[] = catalog.rows.map(
       statut,
       disponible,
       statistiques: computeDeterministicStats(id, rarete),
-      valeurPointsDefausse: RARITIES[rarete].valeurPointsDefausse,
+      valeurCoinsDefausse: RARITIES[rarete].valeurCoinsDefausse,
     };
 
     if (prospective) card.prospective = true;
