@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# ---------- Stage 1 : build ----------
+# ---------- Stage 1 : build du frontend ----------
 FROM node:24-alpine AS build
 WORKDIR /app
 
@@ -8,20 +8,41 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Build de production (tsc -b && vite build)
+# Variables optionnelles injectées en CI (sans valeur par défaut pour ne pas écraser .env en local)
+ARG VITE_BASE_PATH
+ARG VITE_FIREBASE_API_KEY
+ARG VITE_FIREBASE_AUTH_DOMAIN
+ARG VITE_FIREBASE_PROJECT_ID
+ARG VITE_FIREBASE_APP_ID
+ARG VITE_FIREBASE_STORAGE_BUCKET
+ARG VITE_FIREBASE_MESSAGING_SENDER_ID
+ARG VITE_FIREBASE_APPCHECK_SITE_KEY
+ARG VITE_API_URL
+ARG VITE_SITE_URL
+
+# Build de production + pré-compression gzip -9 des fichiers texte/fonts/JS/CSS
 COPY . .
-RUN npm run build
+RUN npm run build && \
+    find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name '*.ttf' -o -name '*.json' \) -exec gzip -9 {} +
 
-# ---------- Stage 2 : serve ----------
-FROM nginx:alpine AS serve
+# ---------- Stage 2 : compilation du micro-serveur HTTP statique (musl + zlib) ----------
+FROM alpine:3.21 AS server-build
+WORKDIR /src
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+RUN apk add --no-cache gcc musl-dev zlib-static
+COPY docker/server.c .
+RUN gcc -std=c11 -Os -Wall -Wextra -Werror -static server.c -lz -lpthread -o /server && \
+    strip --strip-all /server
+
+# ---------- Stage 3 : image finale ultra-minimale (~2,3 Mo sur disque, 100 % hors-ligne) ----------
+FROM scratch AS serve
+
+COPY --from=server-build /server /server
+COPY --from=build /app/dist /www
 
 EXPOSE 80
 
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
-  CMD wget -qO /dev/null http://127.0.0.1/ || exit 1
+  CMD ["/server", "--healthcheck"]
 
-CMD ["nginx", "-g", "daemon off;"]
+ENTRYPOINT ["/server"]
