@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CASINO_UNIQUE_TIERS } from "../../data/cards";
 import type { Card } from "../../data/types";
+import { formatCoins, formatCompactCoins } from "../../store/profile";
 import { casinoAudio } from "../../utils/casinoAudio";
 import { rollCasinoRewards } from "../../utils/casinoRewards";
 import { RewardOutcomeBanner } from "./CardBetSelector";
@@ -160,7 +161,7 @@ export function AmericanRouletteGame({
       setResult({
         outcome: "lose",
         title: `La bille tombe sur ${pocket} (${getPocketColor(pocket) === "green" ? "Vert" : getPocketColor(pocket) === "red" ? "Rouge" : "Noir"})`,
-        subtitle: `Votre pari « ${choice.label} » est perdant (${activeBet} coins perdus).`,
+        subtitle: `Votre pari « ${choice.label} » est perdant (${formatCoins(activeBet)} coins perdus).`,
         coinsDelta: -activeBet,
         rewardCards: [],
         unlockedExclusive: false,
@@ -181,7 +182,7 @@ export function AmericanRouletteGame({
     setResult({
       outcome: "win",
       title: `GAGNANT ! La bille s'arrête sur ${pocket} !`,
-      subtitle: `Votre pari « ${choice.label} » rapporte +${netCoins} coins nets et des cartes bonus !`,
+      subtitle: `Votre pari « ${choice.label} » rapporte +${formatCoins(netCoins)} coins nets et des cartes bonus !`,
       coinsDelta: netCoins,
       rewardCards: rolled.rewardCards,
       unlockedExclusive: rolled.unlockedExclusive,
@@ -282,7 +283,7 @@ export function AmericanRouletteGame({
                 ? "La bille tourne…"
                 : effectiveBet <= 0
                   ? "Coins insuffisants"
-                  : `Lancer la bille (${effectiveBet} coins)`}
+                  : `Lancer la bille (${formatCoins(effectiveBet)} coins)`}
             </button>
           </div>
         </div>
@@ -315,8 +316,11 @@ export function AmericanRouletteGame({
                     >
                       {zeroVal}
                       {active && effectiveBet > 0 && (
-                        <span className="tw:absolute tw:-right-1 tw:-top-1 tw:rounded-full tw:bg-amber-400 tw:px-1 tw:text-[9px] tw:font-black tw:text-slate-950">
-                          🪙{effectiveBet}
+                        <span
+                          title={`Mise : ${formatCoins(effectiveBet)} coins`}
+                          className="tw:absolute tw:-right-1 tw:-top-1 tw:whitespace-nowrap tw:rounded-full tw:bg-amber-400 tw:px-1 tw:text-[9px] tw:font-black tw:text-slate-950"
+                        >
+                          🪙{formatCompactCoins(effectiveBet)}
                         </span>
                       )}
                     </button>
@@ -345,8 +349,11 @@ export function AmericanRouletteGame({
                       >
                         {num}
                         {active && effectiveBet > 0 && (
-                          <span className="tw:absolute tw:-right-1 tw:-top-1 tw:rounded-full tw:bg-amber-400 tw:px-1 tw:text-[9px] tw:font-black tw:text-slate-950">
-                            🪙{effectiveBet}
+                          <span
+                            title={`Mise : ${formatCoins(effectiveBet)} coins`}
+                            className="tw:absolute tw:-right-1 tw:-top-1 tw:whitespace-nowrap tw:rounded-full tw:bg-amber-400 tw:px-1 tw:text-[9px] tw:font-black tw:text-slate-950"
+                          >
+                            🪙{formatCompactCoins(effectiveBet)}
                           </span>
                         )}
                       </button>
@@ -379,7 +386,7 @@ export function AmericanRouletteGame({
                       : "tw:border-white/20 tw:bg-black/35 tw:text-slate-200 hover:tw:bg-white/10"
                   }`}
                 >
-                  {d.label} {active && effectiveBet > 0 ? `(🪙${effectiveBet})` : ""}
+                  {d.label} {active && effectiveBet > 0 ? `(🪙${formatCompactCoins(effectiveBet)})` : ""}
                 </button>
               );
             })}

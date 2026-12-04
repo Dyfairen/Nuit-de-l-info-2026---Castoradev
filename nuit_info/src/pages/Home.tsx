@@ -7,10 +7,11 @@ import { CARDS, getCard } from "../data/cards";
 import { RARITIES, RARITY_IDS } from "../data/rarities";
 import { CATEGORIES, type Card } from "../data/types";
 import {
+  collectionStats,
+  formatCoins,
   GACHA_CARDS_PER_PULL,
   GACHA_MAX_PULLS,
   STARTING_COINS,
-  collectionStats,
   type Profile,
 } from "../store/profile";
 import { getCurrentProfile } from "../store/profileRepo";
@@ -98,7 +99,7 @@ function HeroActions({ profile }: { profile: Profile | null }) {
       <p className="tw:text-sm tw:text-[var(--color-museum-muted)]">
         Bon retour, <strong className="tw:text-white">{profile.pseudo}</strong> :{" "}
         <span className="tw:tabular-nums">{stats.decouvertes} / {stats.total}</span> cartes découvertes,{" "}
-        <span className="tw:tabular-nums">{profile.coins}</span> coins.
+        <span className="tw:tabular-nums">{formatCoins(profile.coins)}</span> coins.
       </p>
       <div className="tw:mt-4 tw:flex tw:flex-wrap tw:gap-3">
         <Link to="/gacha" className="btn btn-primary tw:px-6">

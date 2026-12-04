@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import type { Profile } from "../store/profile";
+import { formatBadgeCoins, formatCoins, type Profile } from "../store/profile";
 import { getCurrentProfile, logout, PROFILE_UPDATED_EVENT, subscribeToProfile } from "../store/profileRepo";
 import AccountModal from "./auth/AccountModal";
 import OwlLogo from "./OwlLogo";
@@ -99,6 +99,9 @@ export default function Header() {
     }
   };
 
+  const headerCoinsLabel = profile ? formatBadgeCoins(profile.coins) : "";
+  const headerCoinsTitle = profile ? `Solde : ${formatCoins(profile.coins)} coins` : "";
+
   return (
     <header className="tw:sticky tw:top-0 tw:z-40 tw:border-b tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/90 tw:backdrop-blur-md">
       <div className="tw:mx-auto tw:flex tw:h-[var(--header-height)] tw:max-w-7xl tw:items-center tw:justify-between tw:gap-4 tw:px-4 tw:sm:px-6 tw:lg:px-8">
@@ -144,9 +147,9 @@ export default function Header() {
           <div className="tw:hidden tw:md:flex tw:md:items-center tw:md:gap-3">
             {profile ? (
               <>
-                <span className="points-pill" title="Solde de coins">
+                <span className="points-pill" title={headerCoinsTitle}>
                   <span aria-hidden="true">🪙</span>
-                  <span>{profile.coins} coins</span>
+                  <span>{headerCoinsLabel} coins</span>
                 </span>
                 <button
                   type="button"
@@ -222,7 +225,7 @@ export default function Header() {
           <div className="tw:mt-4 tw:border-t tw:border-[var(--color-museum-border)] tw:pt-4">
             {profile ? (
               <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
-                <div className="tw:flex tw:items-center tw:gap-2.5">
+                <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -233,7 +236,9 @@ export default function Header() {
                   >
                     {profile.pseudo}
                   </button>
-                  <span className="points-pill">{profile.coins} coins</span>
+                  <span className="points-pill" title={headerCoinsTitle}>
+                    {headerCoinsLabel} coins
+                  </span>
                 </div>
                 <button
                   type="button"

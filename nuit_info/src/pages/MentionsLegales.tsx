@@ -7,6 +7,7 @@ import { CARDS, CASINO_EXCLUSIVE_CARDS } from "../data/cards";
 import { RARITIES, RARITY_IDS } from "../data/rarities";
 import {
   collectionStats,
+  formatCoins,
   GACHA_CARDS_PER_PULL,
   GACHA_MAX_PULLS,
   STARTING_COINS,
@@ -267,7 +268,7 @@ export default function MentionsLegales() {
                       Profil actif détecté :{" "}
                       <strong className="tw:text-white">{profile.pseudo}</strong> ·{" "}
                       <span className="tw:text-[var(--color-museum-accent-light)]">
-                        {profile.coins} coins
+                        {formatCoins(profile.coins)} coins
                       </span>{" "}
                       · {stats.decouvertes}/{stats.total} modèles découverts ({stats.totalExemplaires}{" "}
                       exemplaires dont {stats.doublons} doublon{stats.doublons > 1 ? "s" : ""}).

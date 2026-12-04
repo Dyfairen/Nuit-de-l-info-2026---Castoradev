@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CASINO_UNIQUE_TIERS } from "../../data/cards";
 import type { CasinoGameId } from "../../data/types";
+import { formatCoins, MAX_COINS } from "../../store/profile";
 import { casinoAudio } from "../../utils/casinoAudio";
 import { getCasinoBetMultiplier, getCasinoProbabilityTable } from "../../utils/casinoRewards";
 
@@ -28,14 +29,14 @@ export function CoinBetSelector({
 
   const selectBet = (amount: number) => {
     if (disabled || coins <= 0) return;
-    const clamped = Math.max(1, Math.min(coins, Math.floor(amount)));
+    const clamped = Math.max(1, Math.min(coins, MAX_COINS, Math.floor(amount)));
     if (clamped !== bet) {
       casinoAudio.playBet();
       onChangeBet(clamped);
     }
   };
 
-  const effectiveBet = coins > 0 ? Math.min(bet, coins) : 0;
+  const effectiveBet = coins > 0 ? Math.min(bet, coins, MAX_COINS) : 0;
   const probTable = getCasinoProbabilityTable(game, effectiveBet, bonusMultiplier);
   const coeff = getCasinoBetMultiplier(effectiveBet, bonusMultiplier);
   const uniqueTiers = CASINO_UNIQUE_TIERS[game];
@@ -57,10 +58,10 @@ export function CoinBetSelector({
             Coeff Gacha : ×{coeff}
           </span>
           <span className="tw:rounded-full tw:border tw:border-sky-400/40 tw:bg-sky-500/15 tw:px-3 tw:py-1 tw:text-xs tw:font-bold tw:text-sky-200 tw:tabular-nums">
-            Solde : 🪙 {coins} coins
+            Solde : 🪙 {formatCoins(coins)} coins
           </span>
           <span className="tw:rounded-full tw:border tw:border-amber-400/40 tw:bg-amber-500/15 tw:px-3 tw:py-1 tw:text-xs tw:font-bold tw:text-amber-200 tw:tabular-nums">
-            Mise : {effectiveBet} coins
+            Mise : {formatCoins(effectiveBet)} coins
           </span>
         </div>
       </div>
@@ -106,10 +107,10 @@ export function CoinBetSelector({
                 : "tw:border-amber-400/40 tw:bg-amber-500/15 tw:text-amber-200 hover:tw:bg-amber-500/25"
             } disabled:tw:cursor-not-allowed disabled:tw:opacity-40`}
           >
-            Max ({coins})
+            Max ({formatCoins(coins)})
           </button>
 
-          <div className="tw:ml-auto tw:flex tw:items-center gap-2">
+          <div className="tw:ml-auto tw:flex tw:items-center tw:gap-2">
             <label htmlFor={`coin-bet-${game}`} className="tw:text-xs tw:text-slate-300">
               Personnalisé :
             </label>
@@ -117,7 +118,7 @@ export function CoinBetSelector({
               id={`coin-bet-${game}`}
               type="number"
               min={1}
-              max={coins}
+              max={Math.min(coins, MAX_COINS)}
               disabled={disabled}
               value={effectiveBet}
               onChange={(e) => {
@@ -126,7 +127,7 @@ export function CoinBetSelector({
                   selectBet(raw);
                 }
               }}
-              className="form-input tw:w-24 tw:py-1 tw:text-xs tw:tabular-nums"
+              className="form-input tw:w-36 tw:py-1 tw:text-xs tw:tabular-nums sm:tw:w-40"
             />
           </div>
         </div>

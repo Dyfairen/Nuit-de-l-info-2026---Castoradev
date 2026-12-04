@@ -12,6 +12,7 @@ import {
   discard,
   discardableCopies,
   discardValue,
+  formatCoins,
   getCopies,
   throwAwayCard,
   type Profile,
@@ -202,7 +203,7 @@ export default function Collection() {
       setProfile(saved);
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       setFeedback(
-        `${countToDiscard} exemplaire(s) de « ${selectedCard.nom} » défaussé(s) : +${res.coinsGagnes} coins !`,
+        `${countToDiscard} exemplaire(s) de « ${selectedCard.nom} » défaussé(s) : +${formatCoins(res.coinsGagnes)} coins !`,
       );
       const nextMax = discardableCopies(saved, selectedCard.id, { keepOne });
       if (nextMax === 0) {
@@ -271,7 +272,7 @@ export default function Collection() {
       setProfile(saved);
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       setFeedback(
-        `${summary.totalDiscarded} doublon(s) défaussé(s) pour un total de +${summary.totalCoins} coins !`,
+        `${summary.totalDiscarded} doublon(s) défaussé(s) pour un total de +${formatCoins(summary.totalCoins)} coins !`,
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Erreur lors de la défausse des doublons.");
@@ -376,7 +377,7 @@ export default function Collection() {
             <div className="tw:h-8 tw:w-px tw:bg-[var(--color-museum-border)]" aria-hidden="true" />
             <span className="points-pill" title="Solde de coins">
               <span aria-hidden="true">🪙</span>
-              <span>{profile.coins} coins</span>
+              <span>{formatCoins(profile.coins)} coins</span>
             </span>
           </div>
         </header>
@@ -411,7 +412,7 @@ export default function Collection() {
                 onClick={() => void handleDiscardAllDuplicates()}
                 className="btn btn-secondary tw:text-xs"
               >
-                Défausser tous les doublons ({duplicateSummary.count} · +{duplicateSummary.coins} coins)
+                Défausser tous les doublons ({duplicateSummary.count} · +{formatCoins(duplicateSummary.coins)} coins)
               </button>
             )}
             <Link to="/gacha" className="btn btn-primary tw:text-xs">

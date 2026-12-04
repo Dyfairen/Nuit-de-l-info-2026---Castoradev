@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CARDS, CASINO_UNIQUE_TIERS, getCard } from "../../data/cards";
 import { RARITIES } from "../../data/rarities";
 import type { Card, CasinoGameId } from "../../data/types";
+import { formatCoins } from "../../store/profile";
 import { casinoAudio } from "../../utils/casinoAudio";
 import {
   computeStakePower,
@@ -245,7 +246,7 @@ export function RewardOutcomeBanner({
                   : "tw:border-rose-400/50 tw:bg-rose-500/20 tw:text-rose-200"
               }`}
             >
-              {coinsDelta > 0 ? `+${coinsDelta}` : coinsDelta} coins
+              {coinsDelta > 0 ? `+${formatCoins(coinsDelta)}` : formatCoins(coinsDelta)} coins
             </span>
           )}
           {unlockedExclusive && (

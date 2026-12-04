@@ -428,6 +428,7 @@
   /* Badge de coins */
   .points-pill {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 0.4rem;
     padding: 0.35rem 0.75rem;
@@ -438,6 +439,7 @@
     font-size: 0.875rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   /* Animations sobres du gacha du Musée (GPU: transform + opacity uniquement) */

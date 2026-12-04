@@ -25,9 +25,11 @@ import {
 import { auth, db, FIRESTORE_COLLECTIONS } from "../lib/firebase";
 import { getCard } from "../data/cards";
 import {
+  clampCoins,
   createProfile,
   GACHA_MAX_PULLS,
   getGachaState,
+  MAX_COINS,
   STARTING_COINS,
   type Profile,
   type UserRole,
@@ -105,7 +107,7 @@ function parseProfile(value: unknown): Profile | null {
     id: p.id,
     pseudo: p.pseudo,
     role: (p.role as UserRole | undefined) ?? "user",
-    coins: Math.floor(rawCoins),
+    coins: clampCoins(rawCoins),
     gachaPulls,
     gachaRechargeAt,
     collection: normalizeCollectionMap(p.collection),
@@ -142,7 +144,8 @@ function parseFirestoreUserDoc(value: unknown): ParsedUserDocResult | null {
     u.gachaPulls <= GACHA_MAX_PULLS &&
     (u.gachaRechargeAt === null || typeof u.gachaRechargeAt === "number");
 
-  const coins = hasNewCoins ? (u.coins as number) : (u.points as number);
+  const rawCoins = hasNewCoins ? (u.coins as number) : (u.points as number);
+  const coins = clampCoins(rawCoins);
   const gachaPulls = hasNewPulls ? (u.gachaPulls as number) : GACHA_MAX_PULLS;
   const gachaRechargeAt = hasNewPulls && gachaPulls < GACHA_MAX_PULLS ? (u.gachaRechargeAt as number | null) : null;
 
@@ -157,7 +160,7 @@ function parseFirestoreUserDoc(value: unknown): ParsedUserDocResult | null {
       createdAt: u.createdAt,
       updatedAt: u.updatedAt,
     },
-    needsMigration: !hasNewCoins || !hasNewPulls,
+    needsMigration: !hasNewCoins || !hasNewPulls || rawCoins > MAX_COINS,
   };
 }
 
@@ -210,7 +213,7 @@ export function toFirestoreUserDoc(profile: Profile, now = Date.now()): Firestor
     id: normalizedGacha.id,
     pseudo: normalizedGacha.pseudo,
     role: normalizedGacha.role ?? "user",
-    coins: Math.max(0, Math.floor(normalizedGacha.coins ?? STARTING_COINS)),
+    coins: clampCoins(normalizedGacha.coins ?? STARTING_COINS),
     gachaPulls: normalizedGacha.gachaPulls,
     gachaRechargeAt: normalizedGacha.gachaRechargeAt,
     createdAt: normalizedGacha.createdAt,
@@ -450,7 +453,7 @@ export async function saveProfile(profile: Profile): Promise<Profile> {
   const normalizedProfile: Profile = {
     ...normalizedGacha,
     role: normalizedGacha.role ?? "user",
-    coins: Math.max(0, Math.floor(normalizedGacha.coins)),
+    coins: clampCoins(normalizedGacha.coins),
     collection: normalizeCollectionMap(normalizedGacha.collection),
   };
   cacheLocalProfile(normalizedProfile);
@@ -509,7 +512,7 @@ export async function runProfileTransaction<T>(
       const nextProfile: Profile = {
         ...normalizedGacha,
         role: normalizedGacha.role ?? "user",
-        coins: Math.max(0, Math.floor(normalizedGacha.coins)),
+        coins: clampCoins(normalizedGacha.coins),
         collection: normalizeCollectionMap(normalizedGacha.collection),
       };
 
