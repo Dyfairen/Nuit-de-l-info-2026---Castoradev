@@ -1,3 +1,13 @@
+# Orchestration Docker — Musée des réussites de l'Humanité (Les castordevs)
+#
+# La persistance (Auth, profils, collections, préférences Henri) repose sur
+# Firebase Auth + Cloud Firestore (voir `.env.example`, `firebase.json` et `firestore.rules`).
+# Les variables `VITE_FIREBASE_*` présentes dans `.env` sont injectées au moment du build Vite.
+#
+# Usage :
+#   docker compose up --build -d
+#   FRONTEND_PORT=8081 docker compose up -d   # si le port 8080 est occupé (ex. émulateur Firestore)
+
 services:
   frontend:
     build:
@@ -6,17 +16,8 @@ services:
     image: castordevs/nuit-info-frontend:latest
     container_name: nuit-info-frontend
     ports:
-      - "8080:80"
+      - "${FRONTEND_PORT:-8080}:80"
+    init: true
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
-
-  # Service backend à ajouter quand l'API / BDD sera choisie (auth, cooldowns, collections) :
-  # backend:
-  #   build: ./backend
-  #   environment:
-  #     - DATABASE_URL=file:/data/app.db
-  #   volumes:
-  #     - backend-data:/data
-  #   restart: unless-stopped
-
-# volumes:
-#   backend-data:
