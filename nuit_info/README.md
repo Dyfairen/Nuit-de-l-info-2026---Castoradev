@@ -91,17 +91,19 @@ Variables principales dans `.env` :
 
 ### Comptes de démonstration & Avertissement sécurité
 
-Deux comptes de test sont préconfigurés en mode développement (`src/auth/devAccounts.ts`, désactivés en build de production) et synchronisables sur les émulateurs Firebase via `npm run seed:firebase` (`scripts/seed-firebase.mjs`) :
+Deux comptes de démonstration sont disponibles sur l'application en ligne (Firebase Authentication) :
 
-| Identifiant (`username:password`) | E-mail Firebase associé                                              | Rôle     | Coins initiaux | Collection initiale |
-| :---------------------------------- | :-------------------------------------------------------------------- | :-------- | :------------- | :------------------ |
-| **`admin:admin`**           | `admin@castordevs.local` *(mdp Firebase : `admin-castor-2026`)* | `admin` | `100`        | Vide (`{}`)       |
-| **`test:test`**             | `test@castordevs.local` *(mdp Firebase : `test-castor-2026`)*   | `user`  | `100`        | Vide (`{}`)       |
+| E-mail | Mot de passe | Rôle |
+| :--- | :--- | :--- |
+| **`test@test.com`** | `TestTest1234!` | `user` |
+| **`admin@admin.com`** | `AdminAdmin1234!` | `admin` |
+
+*(En mode développement local sans configuration Firebase, les comptes de repli `src/auth/devAccounts.ts` restent utilisables et synchronisables sur les émulateurs via `npm run seed:firebase`.)*
 
 > **⚠️ Avertissement sécurité (cadre de l'exercice) :**
 >
-> - Les comptes de démonstration ci-dessus (`admin:admin` et `test:test`) **ne sont pas sécurisés** : ils utilisent des identifiants triviaux à des fins exclusives de test et d'évaluation.
-> - Le fichier `.env` a été **volontairement poussé sur GitHub uniquement dans le cadre de cet exercice** (configuration locale / projet de démonstration `demo-nuit-info`). **Nous en avons pleinement conscience** : en conditions réelles de production, le fichier `.env` ne doit jamais être versionné et des identifiants/secrets sécurisés doivent être utilisés.
+> - Les comptes de démonstration ci-dessus (`test@test.com` et `admin@admin.com`) **ne sont pas sécurisés** : ils sont publiés à des fins exclusives de test et d'évaluation.
+> - En conditions réelles de production, aucun identifiant ni secret ne doit être partagé publiquement.
 
 ### 3. Commandes disponibles
 
@@ -241,7 +243,9 @@ docker compose down
 
 ---
 
-## Équipe
+## Équipe & Liens
 
-- **Équipe :** Les castordevs
-- **Événement :** [Nuit de l&#39;Info 2026](https://www.nuitdelinfo.com/)
+- **Équipe :** Les castordevs — Grimaud Charles, Mercat Gautier, Dubois Ryann, Nguyen Anh Quan (**ENSIBS**)
+- **Événement :** [Nuit de l'Info 2026](https://www.nuitdelinfo.com/)
+- **Dépôt GitHub :** [https://github.com/Dyfairen/Nuit-de-l-info-2026---Castoradev/](https://github.com/Dyfairen/Nuit-de-l-info-2026---Castoradev/)
+- **Site déployé (GitHub Pages) :** [https://dyfairen.github.io/Nuit-de-l-info-2026---Castoradev/](https://dyfairen.github.io/Nuit-de-l-info-2026---Castoradev/)

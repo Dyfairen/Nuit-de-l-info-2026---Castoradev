@@ -32,19 +32,20 @@ export const PUBLISHER = {
   /** Éditeur : équipe étudiante, non professionnelle, sans structure juridique. */
   name: "Équipe « Les castordevs » (projet étudiant, Nuit de l'Info 2026)",
   status: "Éditeur non professionnel : équipe d'étudiants bénévoles, sans personnalité morale ni activité commerciale.",
-  members: `${TODO_PREFIX} : prénoms et noms des membres de l'équipe`,
-  school: `${TODO_PREFIX} : établissement de rattachement (ex. ENSIBS, Université Bretagne Sud)`,
+  members: "Grimaud Charles, Mercat Gautier, Dubois Ryann, Nguyen Anh Quan",
+  school: "ENSIBS",
   /** Directeur ou directrice de la publication (personne physique, art. 6-III LCEN). */
-  publicationDirector: `${TODO_PREFIX} : prénom et nom du ou de la responsable de la publication`,
-  contactEmail: `${TODO_PREFIX} : adresse e-mail de contact de l'équipe`,
+  publicationDirector: "Charles Grimaud",
+  contactEmail: "grimaud.e2505193@etud.univ-ubs.fr",
 } as const;
 
 /** Hébergeur du site (serveur web qui sert les pages). */
 export const WEB_HOST = {
-  name: `${TODO_PREFIX} : nom de l'hébergeur du serveur Nginx/Docker`,
-  address: `${TODO_PREFIX} : adresse postale de l'hébergeur`,
-  phone: `${TODO_PREFIX} : téléphone de l'hébergeur`,
-  logsRetention: "12 mois maximum (journaux de connexion Nginx : adresse IP, date, page demandée, navigateur)",
+  name: "GitHub, Inc. (GitHub Pages)",
+  address: "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis",
+  phone: "+1 877-448-4820",
+  logsRetention:
+    "Selon la politique de conservation de GitHub Pages (journaux HTTP : adresse IP, date, page demandée, navigateur)",
 } as const;
 
 /** Prestataire de la base de données et de l'authentification (sous-traitant RGPD). */

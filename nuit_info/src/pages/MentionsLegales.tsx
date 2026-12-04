@@ -78,7 +78,7 @@ export default function MentionsLegales() {
 
             <LegalSection id="hebergement" title="2. Hébergement">
               <p>
-                <strong className="tw:text-white">Pages du site</strong> (serveur web Nginx) :
+                <strong className="tw:text-white">Pages du site</strong> (GitHub Pages) :
               </p>
               <ul className="tw:list-none tw:space-y-1.5 tw:p-0">
                 <li>
