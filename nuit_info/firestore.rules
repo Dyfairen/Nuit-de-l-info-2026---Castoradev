@@ -53,6 +53,7 @@ service cloud.firestore {
       && isValidUserRole(request.resource.data.role)
       && request.resource.data.coins is int
       && request.resource.data.coins >= 0
+      && request.resource.data.coins <= 1000000000
       && request.resource.data.gachaPulls is int
       && request.resource.data.gachaPulls >= 0
       && request.resource.data.gachaPulls <= 10

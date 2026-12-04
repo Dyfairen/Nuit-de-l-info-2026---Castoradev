@@ -15,6 +15,45 @@ export const GACHA_RECHARGE_INTERVAL_MS = 10 * 60 * 1000;
 /** Coins offerts à la création d'un profil. */
 export const STARTING_COINS = 100;
 
+/** Plafond maximal de coins détenus par un compte. */
+export const MAX_COINS = 1_000_000_000;
+
+/** Borne un solde de coins entre 0 et `MAX_COINS`. */
+export function clampCoins(amount: number): number {
+  if (!Number.isFinite(amount)) return 0;
+  return Math.max(0, Math.min(MAX_COINS, Math.floor(amount)));
+}
+
+/** Formate un montant de coins avec séparateurs de milliers (ex. « 1 000 000 000 »). */
+export function formatCoins(amount: number): string {
+  if (!Number.isFinite(amount)) return "0";
+  return Math.trunc(amount).toLocaleString("fr-FR");
+}
+
+/** Formate un montant de coins de façon compacte pour les espaces exigus (ex. « 1 Md », « 250 M », « 10 k »). */
+export function formatCompactCoins(amount: number): string {
+  if (!Number.isFinite(amount)) return "0";
+  const sign = amount < 0 ? "-" : "";
+  const abs = Math.trunc(Math.abs(amount));
+  const fmt = (value: number, suffix: string) => {
+    const rounded = Math.round(value * 10) / 10;
+    const text = Number.isInteger(rounded)
+      ? String(rounded)
+      : rounded.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+    return `${sign}${text}\u00A0${suffix}`;
+  };
+  if (abs >= 1_000_000_000) return fmt(abs / 1_000_000_000, "Md");
+  if (abs >= 1_000_000) return fmt(abs / 1_000_000, "M");
+  if (abs >= 1_000) return fmt(abs / 1_000, "k");
+  return `${sign}${abs}`;
+}
+
+/** Affiche le solde exact sous 1 million puis une forme compacte au-delà pour les barres de navigation. */
+export function formatBadgeCoins(amount: number): string {
+  if (!Number.isFinite(amount)) return "0";
+  return Math.abs(amount) >= 1_000_000 ? formatCompactCoins(amount) : formatCoins(amount);
+}
+
 export type UserRole = "admin" | "user";
 
 export interface Profile {
@@ -151,7 +190,7 @@ export function discard(profile: Profile, cardId: string, count: number, options
   else delete collection[cardId];
 
   return {
-    profile: { ...profile, collection, coins: profile.coins + coinsGagnes },
+    profile: { ...profile, collection, coins: clampCoins(profile.coins + coinsGagnes) },
     coinsGagnes,
   };
 }
@@ -172,12 +211,12 @@ export function throwAwayCard(profile: Profile, cardId: string): Profile {
 export function spendCoins(profile: Profile, amount: number): Profile {
   if (amount < 0) throw new Error("Montant négatif.");
   if (profile.coins < amount) throw new Error("Coins insuffisants.");
-  return { ...profile, coins: profile.coins - amount };
+  return { ...profile, coins: clampCoins(profile.coins - amount) };
 }
 
 export function addCoins(profile: Profile, amount: number): Profile {
   if (amount < 0) throw new Error("Montant négatif.");
-  return { ...profile, coins: profile.coins + amount };
+  return { ...profile, coins: clampCoins(profile.coins + amount) };
 }
 
 // ——— Stock et recharge du gacha (max 10, +1 toutes les 10 min) ———

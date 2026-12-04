@@ -9,7 +9,7 @@ import { DeckHud } from "../components/casino/DeckHud";
 import { SlotMachineGame } from "../components/casino/SlotMachineGame";
 import { STARTER_DECK_COLLECTION } from "../data/cards";
 import type { Card, CasinoGameId } from "../data/types";
-import { STARTING_COINS, type Profile } from "../store/profile";
+import { clampCoins, formatBadgeCoins, formatCoins, STARTING_COINS, type Profile } from "../store/profile";
 import { getCurrentProfile, runProfileTransaction, subscribeToProfile } from "../store/profileRepo";
 import { casinoAudio } from "../utils/casinoAudio";
 import { unhideCards } from "../store/preferencesRepo";
@@ -135,7 +135,7 @@ export default function Casino() {
           return {
             profile: {
               ...latest,
-              coins: Math.max(0, latest.coins + coinsDelta),
+              coins: clampCoins(latest.coins + coinsDelta),
               collection: nextCollection,
             },
             result: null,
@@ -147,7 +147,7 @@ export default function Casino() {
         // Une carte jetée puis regagnée au casino réapparaît dans l'album.
         void unhideCards(rewardCards.map((card) => card.id));
       } else {
-        setGuestCoins((prev) => Math.max(0, prev + coinsDelta));
+        setGuestCoins((prev) => clampCoins(prev + coinsDelta));
         if (rewardCards.length > 0) {
           setGuestCollection((prev) => {
             const next = { ...prev };
@@ -316,11 +316,11 @@ export default function Casino() {
             </span>
 
             <span
-              className="tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:border-amber-400/50 tw:bg-slate-950/85 tw:px-3 tw:py-1.5 tw:text-xs tw:font-extrabold tw:text-amber-200 tw:tabular-nums tw:backdrop-blur-md"
-              title="Solde de coins"
+              className="tw:inline-flex tw:shrink-0 tw:whitespace-nowrap tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:border-amber-400/50 tw:bg-slate-950/85 tw:px-3 tw:py-1.5 tw:text-xs tw:font-extrabold tw:text-amber-200 tw:tabular-nums tw:backdrop-blur-md"
+              title={`Solde : ${formatCoins(activeCoins)} coins`}
             >
               <span aria-hidden="true">🪙</span>
-              <span>{activeCoins} coins</span>
+              <span>{formatBadgeCoins(activeCoins)} coins</span>
             </span>
 
             {!profile ? (

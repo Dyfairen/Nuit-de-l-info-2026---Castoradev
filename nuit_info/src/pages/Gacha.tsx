@@ -15,6 +15,7 @@ import {
 } from "../lib/gacha";
 import {
   collectionStats,
+  formatCoins,
   GACHA_CARDS_PER_PULL,
   GACHA_MAX_PULLS,
   GACHA_RECHARGE_INTERVAL_MS,
@@ -288,7 +289,7 @@ export default function Gacha() {
             <div className="tw:h-8 tw:w-px tw:bg-[var(--color-museum-border)]" aria-hidden="true" />
             <span className="points-pill" title="Solde de coins">
               <span aria-hidden="true">🪙</span>
-              <span>{profile.coins} coins</span>
+              <span>{formatCoins(profile.coins)} coins</span>
             </span>
           </div>
         </header>

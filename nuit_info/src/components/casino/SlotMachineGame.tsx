@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CASINO_UNIQUE_TIERS } from "../../data/cards";
 import type { Card } from "../../data/types";
+import { formatCoins } from "../../store/profile";
 import { casinoAudio } from "../../utils/casinoAudio";
 import { henriReactToCards, henriSay } from "../../henri/henriBus";
 import { CASINO_LOSE_FACTS, pickFact } from "../../henri/henriFacts";
@@ -142,7 +143,7 @@ export function SlotMachineGame({
       setResult({
         outcome: "win",
         title: isMega ? `MEGA JACKPOT ×3 (${r0.glyph}) !` : `TRIPLE ALIGNEMENT (${r0.glyph}) !`,
-        subtitle: `Vous remportez +${netCoins} coins nets et de précieuses cartes bonus !`,
+        subtitle: `Vous remportez +${formatCoins(netCoins)} coins nets et de précieuses cartes bonus !`,
         coinsDelta: netCoins,
         rewardCards: rolled.rewardCards,
         unlockedExclusive: rolled.unlockedExclusive,
@@ -159,7 +160,7 @@ export function SlotMachineGame({
       setResult({
         outcome: "win",
         title: "Paire gagnante !",
-        subtitle: `2 rouleaux identiques : +${netCoins} coins nets et une carte bonus !`,
+        subtitle: `2 rouleaux identiques : +${formatCoins(netCoins)} coins nets et une carte bonus !`,
         coinsDelta: netCoins,
         rewardCards: rolled.rewardCards,
         unlockedExclusive: rolled.unlockedExclusive,
@@ -173,7 +174,7 @@ export function SlotMachineGame({
     setResult({
       outcome: "lose",
       title: "Aucun alignement cette fois…",
-      subtitle: `Votre mise de ${activeBet} coins est perdue. Retentez votre chance ou ajustez votre mise !`,
+      subtitle: `Votre mise de ${formatCoins(activeBet)} coins est perdue. Retentez votre chance ou ajustez votre mise !`,
       coinsDelta: -activeBet,
       rewardCards: [],
       unlockedExclusive: false,
@@ -234,7 +235,7 @@ export function SlotMachineGame({
                 ? "Rotation des rouleaux…"
                 : effectiveBet <= 0
                   ? "Coins insuffisants"
-                  : `SPIN · Miser ${effectiveBet} coins`}
+                  : `SPIN · Miser ${formatCoins(effectiveBet)} coins`}
             </button>
           </div>
         </div>

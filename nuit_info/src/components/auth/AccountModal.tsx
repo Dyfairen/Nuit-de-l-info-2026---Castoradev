@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { CARDS } from "../../data/cards";
-import { collectionStats, type Profile } from "../../store/profile";
+import { collectionStats, formatCoins, type Profile } from "../../store/profile";
 import { getAccountAuthInfo } from "../../store/profileRepo";
 import DeleteAccountPanel from "./DeleteAccountPanel";
 
@@ -58,11 +58,11 @@ export default function AccountModal({ profile, onClose, onDeleted }: AccountMod
           </button>
         </div>
 
-        <div className="tw:mt-4 tw:grid tw:grid-cols-3 tw:gap-2 tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/70 tw:p-3 tw:text-center">
-          <div>
+        <div className="tw:mt-4 tw:grid tw:grid-cols-2 tw:gap-2 tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)]/70 tw:p-3 tw:text-center tw:sm:grid-cols-3">
+          <div className="tw:col-span-2 tw:sm:col-span-1">
             <p className="tw:text-[11px] tw:text-[var(--color-museum-muted)]">Coins</p>
             <p className="tw:text-sm tw:font-bold tw:text-[var(--color-museum-accent-light)] tw:tabular-nums">
-              {profile.coins}
+              {formatCoins(profile.coins)}
             </p>
           </div>
           <div>

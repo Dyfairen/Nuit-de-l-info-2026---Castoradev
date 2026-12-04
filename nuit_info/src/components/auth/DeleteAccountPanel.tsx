@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { authErrorMessage } from "../../auth/authErrors";
 import { CARDS } from "../../data/cards";
-import { collectionStats, type Profile } from "../../store/profile";
+import { collectionStats, formatCoins, type Profile } from "../../store/profile";
 import { deleteProfile, getAccountAuthInfo } from "../../store/profileRepo";
 import FormAlert from "./FormAlert";
 import PasswordInput from "./PasswordInput";
@@ -75,7 +75,7 @@ export default function DeleteAccountPanel({
         <p className="tw:mt-1 tw:leading-relaxed">
           La suppression effacera définitivement votre compte (
           <strong className="tw:text-white">{authInfo.email ?? profile.pseudo}</strong>), votre solde
-          de <strong className="tw:text-white">{profile.coins} coins</strong> et toute votre
+          de <strong className="tw:text-white">{formatCoins(profile.coins)} coins</strong> et toute votre
           collection (<strong className="tw:text-white">{stats.decouvertes}</strong> modèles /{" "}
           <strong className="tw:text-white">{stats.totalExemplaires}</strong> exemplaires).
         </p>
