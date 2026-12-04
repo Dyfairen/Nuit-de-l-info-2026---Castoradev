@@ -1,6 +1,6 @@
-import { CARDS } from "../data/cards";
 import { RARITIES, type RarityId } from "../data/rarities";
 import { CATEGORIES, type Card } from "../data/types";
+import CardVisual from "./CardVisual";
 
 interface MuseumCardProps {
   card: Card;
@@ -67,8 +67,6 @@ export default function MuseumCard({
 }: MuseumCardProps) {
   const rarity = RARITIES[card.rarete];
   const frame = RARITY_CARD_FRAMES[card.rarete];
-  const catalogIndex = CARDS.findIndex((item) => item.id === card.id) + 1;
-  const archiveCode = `#${String(catalogIndex).padStart(2, "0")}/${CARDS.length}`;
 
   return (
     <article
@@ -86,7 +84,7 @@ export default function MuseumCard({
             {card.annee}
           </span>
           <span className="tw:rounded-md tw:bg-[var(--color-museum-elevated)] tw:px-2 tw:py-0.5 tw:text-[11px] tw:font-semibold tw:text-[var(--color-museum-muted)] tw:tabular-nums">
-            {archiveCode}
+            {card.id}
           </span>
         </div>
       </div>
@@ -107,7 +105,7 @@ export default function MuseumCard({
           )}
           {card.prospective && (
             <span className="tw:inline-flex tw:items-center tw:rounded-full tw:border tw:border-[var(--color-museum-accent-light)]/40 tw:bg-[var(--color-museum-accent)]/20 tw:px-2.5 tw:py-1 tw:text-[11px] tw:font-semibold tw:text-[var(--color-museum-accent-light)]">
-              Prospectif (fiction)
+              Prospectif (imaginé)
             </span>
           )}
         </div>
@@ -115,24 +113,20 @@ export default function MuseumCard({
 
       {/* Cadre d'illustration encyclopédique */}
       <div
-        className={`tw:relative tw:mt-3 tw:flex tw:h-40 tw:flex-col tw:items-center tw:justify-center tw:overflow-hidden tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-gradient-to-br ${frame.artGradient}`}
+        className={`tw:relative tw:mt-3 tw:flex tw:h-44 tw:flex-col tw:items-center tw:justify-center tw:overflow-hidden tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-gradient-to-br ${frame.artGradient}`}
       >
+        <CardVisual
+          card={card}
+          imgClassName="tw:absolute tw:inset-0 tw:h-full tw:w-full tw:object-cover"
+          emojiClassName="tw:relative tw:text-6xl tw:drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)] tw:sm:text-7xl"
+        />
         <div
-          className="tw:pointer-events-none tw:absolute tw:inset-0 tw:opacity-25"
-          style={{
-            backgroundImage: `radial-gradient(circle at 50% 45%, ${rarity.couleur}, transparent 68%)`,
-          }}
+          className="tw:pointer-events-none tw:absolute tw:inset-0 tw:bg-gradient-to-t tw:from-black/70 tw:via-transparent tw:to-transparent"
           aria-hidden="true"
         />
-        <span
-          className="tw:relative tw:text-6xl tw:drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)] tw:sm:text-7xl"
-          role="img"
-          aria-label={card.nom}
-        >
-          {card.illustration}
-        </span>
-        <span className="tw:relative tw:mt-2 tw:rounded-full tw:border tw:border-white/10 tw:bg-black/35 tw:px-2.5 tw:py-0.5 tw:text-[11px] tw:font-semibold tw:uppercase tw:tracking-wider tw:text-[var(--color-museum-muted)]">
+        <span className="tw:relative tw:mt-auto tw:mb-2 tw:rounded-full tw:border tw:border-white/15 tw:bg-black/65 tw:px-2.5 tw:py-0.5 tw:text-[11px] tw:font-semibold tw:uppercase tw:tracking-wider tw:text-white/90">
           {CATEGORIES[card.categorie]}
+          {card.origine ? ` · ${card.origine}` : ""}
         </span>
       </div>
 

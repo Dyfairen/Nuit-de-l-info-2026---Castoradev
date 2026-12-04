@@ -14,7 +14,7 @@ interface CardSvgIllustrationProps {
 export function CardSvgIllustration({ card, className = "tw:h-12 tw:w-12" }: CardSvgIllustrationProps) {
   const accent = RARITIES[card.rarete].couleur;
 
-  if (card.id === "jackpot-dore") {
+  if (card.id === "N1-NUM-0004") {
     return (
       <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
         <defs>
@@ -40,7 +40,7 @@ export function CardSvgIllustration({ card, className = "tw:h-12 tw:w-12" }: Car
     );
   }
 
-  if (card.id === "as-de-lombre") {
+  if (card.id === "N2-NUM-0001") {
     return (
       <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
         <rect x="12" y="8" width="40" height="48" rx="6" fill="#0f172a" stroke="#a855f7" strokeWidth="2.2" />
@@ -58,7 +58,7 @@ export function CardSvgIllustration({ card, className = "tw:h-12 tw:w-12" }: Car
     );
   }
 
-  if (card.id === "double-zero") {
+  if (card.id === "N1-SCI-0032") {
     return (
       <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
         <circle cx="32" cy="32" r="26" fill="#064e3b" stroke="#fbbf24" strokeWidth="2.5" />
@@ -124,7 +124,8 @@ export function CardSvgIllustration({ card, className = "tw:h-12 tw:w-12" }: Car
           <path d="M25 22H39M25 32H39M25 42H39" stroke="#e2e8f0" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
-    case "environnement":
+    case "ecologie":
+    case "alimentation":
       return (
         <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
           <circle cx="32" cy="32" r="26" fill="rgba(52,211,153,0.12)" stroke={accent} strokeWidth="2" />
@@ -137,14 +138,19 @@ export function CardSvgIllustration({ card, className = "tw:h-12 tw:w-12" }: Car
           <path d="M20 45C27 37 35 30 44 22" stroke="#fef08a" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       );
+    case "europe":
     case "societe":
+    case "defense":
       return (
         <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
           <circle cx="32" cy="32" r="26" fill="rgba(245,158,11,0.12)" stroke={accent} strokeWidth="2" />
           <path d="M16 46H48M20 42V26M28 42V26M36 42V26M44 42V26M16 26L32 16L48 26H16Z" stroke={accent} strokeWidth="2" strokeLinejoin="round" />
         </svg>
       );
-    case "exploit":
+    case "energie":
+    case "mobilite":
+    case "inventeurs":
+    case "hasards":
     default:
       return (
         <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">

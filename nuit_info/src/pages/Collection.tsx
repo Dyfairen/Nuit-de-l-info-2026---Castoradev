@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PROFILE_UPDATED_EVENT } from "../components/Header";
+import CardVisual from "../components/CardVisual";
 import MuseumCard from "../components/MuseumCard";
-import { CARDS } from "../data/cards";
+import { CARDS, getCard } from "../data/cards";
 import { RARITIES, RARITY_IDS, type RarityId } from "../data/rarities";
 import { CATEGORIES, type Card, type CategoryId } from "../data/types";
 import {
@@ -18,6 +19,8 @@ import { getCurrentProfile, saveProfile } from "../store/profileRepo";
 
 type OwnershipFilter = "all" | "owned" | "missing" | "duplicates";
 type SortOption = "catalog" | "rarity-desc" | "rarity-asc" | "copies-desc" | "year-desc";
+
+const PAGE_SIZE = 48;
 
 const CASINO_LABELS: Record<NonNullable<Card["casinoExclusive"]>, string> = {
   slot: "Machine à sous",
@@ -34,6 +37,7 @@ export default function Collection() {
   const [categoryFilter, setCategoryFilter] = useState<CategoryId | "all">("all");
   const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>("all");
   const [sortBy, setSortBy] = useState<SortOption>("catalog");
+  const [page, setPage] = useState(1);
 
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [keepOne, setKeepOne] = useState(true);
@@ -111,15 +115,23 @@ export default function Collection() {
     });
   }, [profile, search, rarityFilter, categoryFilter, ownershipFilter, sortBy]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredCards.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedCards = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredCards.slice(start, start + PAGE_SIZE);
+  }, [filteredCards, currentPage]);
+
   const duplicateSummary = useMemo(() => {
     if (!profile) return { count: 0, points: 0 };
     let count = 0;
     let points = 0;
-    for (const card of CARDS) {
-      const extra = discardableCopies(profile, card.id, { keepOne: true });
+    for (const cardId of Object.keys(profile.collection)) {
+      if (!getCard(cardId)) continue;
+      const extra = discardableCopies(profile, cardId, { keepOne: true });
       if (extra > 0) {
         count += extra;
-        points += discardValue(card.id, extra);
+        points += discardValue(cardId, extra);
       }
     }
     return { count, points };
@@ -167,10 +179,11 @@ export default function Collection() {
       let current = profile;
       let totalPoints = 0;
       let totalDiscarded = 0;
-      for (const card of CARDS) {
-        const extra = discardableCopies(current, card.id, { keepOne: true });
+      for (const cardId of Object.keys(profile.collection)) {
+        if (!getCard(cardId)) continue;
+        const extra = discardableCopies(current, cardId, { keepOne: true });
         if (extra > 0) {
-          const res = discard(current, card.id, extra, { keepOne: true });
+          const res = discard(current, cardId, extra, { keepOne: true });
           current = res.profile;
           totalPoints += res.pointsGagnes;
           totalDiscarded += extra;
@@ -250,7 +263,7 @@ export default function Collection() {
             </span>
             <h1 className="page-title tw:mt-3">Collection du Musée</h1>
             <p className="page-subtitle tw:max-w-2xl">
-              Explorez les {CARDS.length} cartes des grandes réussites de l&apos;Humanité et
+              Explorez les {CARDS.length.toLocaleString("fr-FR")} cartes des grandes réussites de l&apos;Humanité et
               convertissez vos doublons en points pour le casino.
             </p>
           </div>
@@ -348,7 +361,10 @@ export default function Collection() {
                 id="collection-search"
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Nom, année, mot-clé…"
                 className="form-input"
               />
@@ -361,7 +377,10 @@ export default function Collection() {
               <select
                 id="collection-rarity"
                 value={rarityFilter}
-                onChange={(e) => setRarityFilter(e.target.value as RarityId | "all")}
+                onChange={(e) => {
+                  setRarityFilter(e.target.value as RarityId | "all");
+                  setPage(1);
+                }}
                 className="form-input"
               >
                 <option value="all">Toutes les raretés</option>
@@ -380,7 +399,10 @@ export default function Collection() {
               <select
                 id="collection-category"
                 value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value as CategoryId | "all")}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value as CategoryId | "all");
+                  setPage(1);
+                }}
                 className="form-input"
               >
                 <option value="all">Toutes les galeries</option>
@@ -399,12 +421,15 @@ export default function Collection() {
               <select
                 id="collection-status"
                 value={ownershipFilter}
-                onChange={(e) => setOwnershipFilter(e.target.value as OwnershipFilter)}
+                onChange={(e) => {
+                  setOwnershipFilter(e.target.value as OwnershipFilter);
+                  setPage(1);
+                }}
                 className="form-input"
               >
-                <option value="all">Toutes ({CARDS.length})</option>
-                <option value="owned">Possédées ({stats.decouvertes})</option>
-                <option value="missing">Manquantes ({stats.total - stats.decouvertes})</option>
+                <option value="all">Toutes ({CARDS.length.toLocaleString("fr-FR")})</option>
+                <option value="owned">Possédées ({stats.decouvertes.toLocaleString("fr-FR")})</option>
+                <option value="missing">Manquantes ({(stats.total - stats.decouvertes).toLocaleString("fr-FR")})</option>
                 <option value="duplicates">Doublons uniquement</option>
               </select>
             </div>
@@ -416,7 +441,10 @@ export default function Collection() {
               <select
                 id="collection-sort"
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                onChange={(e) => {
+                  setSortBy(e.target.value as SortOption);
+                  setPage(1);
+                }}
                 className="form-input"
               >
                 <option value="catalog">Ordre du catalogue</option>
@@ -449,75 +477,113 @@ export default function Collection() {
             </button>
           </div>
         ) : (
-          <ul className="tw:grid tw:list-none tw:grid-cols-1 tw:gap-4 tw:p-0 tw:sm:grid-cols-2 tw:lg:grid-cols-3 tw:xl:grid-cols-4">
-            {filteredCards.map((card) => {
-              const copies = getCopies(profile, card.id);
-              const owned = copies > 0;
-              const rarity = RARITIES[card.rarete];
+          <>
+            <div className="tw:mb-4 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:text-xs tw:text-[var(--color-museum-muted)]">
+              <p>
+                {filteredCards.length.toLocaleString("fr-FR")} carte(s) trouvée(s) · Page {currentPage} / {totalPages}
+              </p>
+            </div>
 
-              return (
-                <li key={card.id}>
-                  <button
-                    type="button"
-                    onClick={() => openModal(card)}
-                    className={`tw:group tw:flex tw:h-full tw:w-full tw:flex-col tw:justify-between tw:rounded-2xl tw:border tw:p-4 tw:text-left tw:transition-all ${
-                      owned
-                        ? "tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] hover:tw:border-[var(--color-museum-accent-light)]/60 hover:tw:-translate-y-0.5"
-                        : "tw:border-dashed tw:border-[var(--color-museum-border)]/70 tw:bg-[var(--color-museum-bg)]/60 tw:opacity-65 hover:tw:opacity-90"
-                    }`}
-                  >
-                    <div>
-                      <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
-                        <span className={`rarity-badge rarity-${card.rarete}`}>{rarity.label}</span>
-                        {owned ? (
-                          <span className="tw:rounded-full tw:border tw:border-amber-400/40 tw:bg-amber-400/15 tw:px-2.5 tw:py-0.5 tw:text-xs tw:font-bold tw:text-amber-300 tw:tabular-nums">
-                            ×{copies}
-                          </span>
-                        ) : (
-                          <span className="tw:text-xs tw:font-semibold tw:text-[var(--color-museum-muted)]">
-                            🔒 Verrouillée
-                          </span>
-                        )}
-                      </div>
+            <ul className="tw:grid tw:list-none tw:grid-cols-1 tw:gap-4 tw:p-0 tw:sm:grid-cols-2 tw:lg:grid-cols-3 tw:xl:grid-cols-4">
+              {pagedCards.map((card) => {
+                const copies = getCopies(profile, card.id);
+                const owned = copies > 0;
+                const rarity = RARITIES[card.rarete];
 
-                      <div className="tw:mt-3 tw:flex tw:items-center tw:gap-3">
-                        <span
-                          className={`tw:flex tw:h-14 tw:w-14 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)] tw:text-3xl ${
-                            owned ? "" : "tw:grayscale"
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {card.illustration}
-                        </span>
-                        <div className="tw:min-w-0">
-                          <h2 className="tw:truncate tw:text-base tw:font-bold tw:text-white">
-                            {card.nom}
-                          </h2>
-                          <p className="tw:text-xs tw:text-[var(--color-museum-muted)]">
-                            {card.annee} · {CATEGORIES[card.categorie]}
-                          </p>
-                          {card.casinoExclusive && (
-                            <p className="tw:mt-1 tw:text-[11px] tw:font-semibold tw:text-amber-300">
-                              ★ Exclusivité {CASINO_LABELS[card.casinoExclusive]}
-                            </p>
+                return (
+                  <li key={card.id}>
+                    <button
+                      type="button"
+                      onClick={() => openModal(card)}
+                      className={`tw:group tw:flex tw:h-full tw:w-full tw:flex-col tw:justify-between tw:rounded-2xl tw:border tw:p-4 tw:text-left tw:transition-all ${
+                        owned
+                          ? "tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-surface)] hover:tw:border-[var(--color-museum-accent-light)]/60 hover:tw:-translate-y-0.5"
+                          : "tw:border-dashed tw:border-[var(--color-museum-border)]/70 tw:bg-[var(--color-museum-bg)]/60 tw:opacity-65 hover:tw:opacity-90"
+                      }`}
+                    >
+                      <div>
+                        <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
+                          <span className={`rarity-badge rarity-${card.rarete}`}>{rarity.label}</span>
+                          {owned ? (
+                            <span className="tw:rounded-full tw:border tw:border-amber-400/40 tw:bg-amber-400/15 tw:px-2.5 tw:py-0.5 tw:text-xs tw:font-bold tw:text-amber-300 tw:tabular-nums">
+                              ×{copies}
+                            </span>
+                          ) : (
+                            <span className="tw:text-xs tw:font-semibold tw:text-[var(--color-museum-muted)]">
+                              🔒 Verrouillée
+                            </span>
                           )}
                         </div>
-                      </div>
-                    </div>
 
-                    <div className="tw:mt-4 tw:flex tw:items-center tw:justify-between tw:border-t tw:border-[var(--color-museum-border)]/60 tw:pt-2.5 tw:text-xs">
-                      <span className="tw:text-[var(--color-museum-muted)]">
-                        {owned ? "Voir détails / défausser" : "Voir la fiche"}
-                      </span>
-                      <span className="tw:font-semibold tw:text-[var(--color-museum-accent-light)] tw:tabular-nums">
-                        +{card.valeurPointsDefausse} pts
-                      </span>
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                        <div className="tw:mt-3 tw:flex tw:items-center tw:gap-3">
+                          <span
+                            className={`tw:flex tw:h-14 tw:w-14 tw:shrink-0 tw:items-center tw:justify-center tw:overflow-hidden tw:rounded-xl tw:border tw:border-[var(--color-museum-border)] tw:bg-[var(--color-museum-bg)] ${
+                              owned ? "" : "tw:grayscale"
+                            }`}
+                          >
+                            <CardVisual
+                              card={card}
+                              imgClassName="tw:h-full tw:w-full tw:object-cover"
+                              emojiClassName="tw:text-3xl"
+                            />
+                          </span>
+                          <div className="tw:min-w-0">
+                            <h2 className="tw:truncate tw:text-base tw:font-bold tw:text-white">
+                              {card.nom}
+                            </h2>
+                            <p className="tw:text-xs tw:text-[var(--color-museum-muted)]">
+                              {card.annee} · {CATEGORIES[card.categorie]}
+                            </p>
+                            {card.casinoExclusive && (
+                              <p className="tw:mt-1 tw:text-[11px] tw:font-semibold tw:text-amber-300">
+                                ★ Exclusivité {CASINO_LABELS[card.casinoExclusive]}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="tw:mt-4 tw:flex tw:items-center tw:justify-between tw:border-t tw:border-[var(--color-museum-border)]/60 tw:pt-2.5 tw:text-xs">
+                        <span className="tw:text-[var(--color-museum-muted)]">
+                          {owned ? "Voir détails / défausser" : "Voir la fiche"}
+                        </span>
+                        <span className="tw:font-semibold tw:text-[var(--color-museum-accent-light)] tw:tabular-nums">
+                          +{card.valeurPointsDefausse} pts
+                        </span>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {totalPages > 1 && (
+              <nav
+                aria-label="Pagination de la collection"
+                className="tw:mt-6 tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-3"
+              >
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="btn btn-secondary tw:text-xs"
+                >
+                  ← Précédent
+                </button>
+                <span className="tw:text-xs tw:font-semibold tw:text-[var(--color-museum-muted)] tw:tabular-nums">
+                  Page {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="btn btn-secondary tw:text-xs"
+                >
+                  Suivant →
+                </button>
+              </nav>
+            )}
+          </>
         )}
       </div>
 

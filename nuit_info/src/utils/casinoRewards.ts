@@ -75,12 +75,18 @@ export function getCasinoProbabilityTable(game: CasinoGameId, stakePower: number
 }
 
 function pickRandomCardByRarity(rarity: RarityId, excludeExclusive = true): Card {
-  const pool = CARDS.filter((c) => c.rarete === rarity && (!excludeExclusive || !c.casinoExclusive));
-  if (pool.length === 0) {
-    const fallback = CARDS.filter((c) => !c.casinoExclusive);
-    return fallback[Math.floor(Math.random() * fallback.length)];
+  const casinoPool = CARDS.filter(
+    (c) => c.rarete === rarity && c.disponible === "casino" && (!excludeExclusive || !c.casinoExclusive),
+  );
+  if (casinoPool.length > 0) {
+    return casinoPool[Math.floor(Math.random() * casinoPool.length)];
   }
-  return pool[Math.floor(Math.random() * pool.length)];
+  const pool = CARDS.filter((c) => c.rarete === rarity && (!excludeExclusive || !c.casinoExclusive));
+  if (pool.length > 0) {
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  const fallback = CARDS.filter((c) => !c.casinoExclusive);
+  return fallback[Math.floor(Math.random() * fallback.length)];
 }
 
 export interface CasinoRewardOutcome {

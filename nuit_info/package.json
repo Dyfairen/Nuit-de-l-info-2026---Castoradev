@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "import:cards": "node scripts/import-wikimaster.mjs",
+    "seed:firebase": "node scripts/seed-firebase.mjs"
   },
   "dependencies": {
     "@types/three": "^0.187.0",

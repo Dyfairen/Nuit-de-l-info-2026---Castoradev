@@ -21,11 +21,11 @@ const GAME_LABELS: Record<CasinoGameId, string> = {
 };
 
 const RESCUE_PACK: Readonly<Record<string, number>> = {
-  "smartphone-tactile": 2,
-  "lhc-demarrage": 1,
-  "kepler-lancement": 1,
-  "curiosity-mars": 1,
-  "james-webb": 1,
+  "N1-ECO-0001": 2,
+  "N1-ECO-0005": 1,
+  "N1-ECO-0009": 1,
+  "N1-ENE-0001": 1,
+  "N2-ESP-0005": 1,
 };
 
 export default function Casino() {

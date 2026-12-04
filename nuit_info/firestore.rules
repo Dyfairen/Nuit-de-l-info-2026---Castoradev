@@ -2,40 +2,147 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Chaque utilisateur authentifié ne peut lire, créer, modifier ou supprimer
-    // que son propre document de profil (`profiles/{uid}`).
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.role == 'admin' ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        )
+      );
+    }
+
+    function isValidUserRole(role) {
+      return role == 'user' || role == 'admin';
+    }
+
+    function validUserPayload(userId) {
+      return request.resource.data.keys().hasAll([
+        'id',
+        'pseudo',
+        'role',
+        'points',
+        'lastGachaPullAt',
+        'createdAt',
+        'updatedAt'
+      ])
+      && request.resource.data.keys().hasOnly([
+        'id',
+        'pseudo',
+        'role',
+        'points',
+        'lastGachaPullAt',
+        'createdAt',
+        'updatedAt'
+      ])
+      && request.resource.data.id == userId
+      && request.resource.data.pseudo is string
+      && request.resource.data.pseudo.size() >= 3
+      && request.resource.data.pseudo.size() <= 20
+      && request.resource.data.role is string
+      && isValidUserRole(request.resource.data.role)
+      && request.resource.data.points is int
+      && request.resource.data.points >= 0
+      && (request.resource.data.lastGachaPullAt == null || request.resource.data.lastGachaPullAt is int)
+      && request.resource.data.createdAt is int
+      && request.resource.data.updatedAt is int;
+    }
+
+    function validCardPayload(cardId) {
+      return request.resource.data.keys().hasAll([
+        'id',
+        'propertiesBase64',
+        'encoding',
+        'updatedAt'
+      ])
+      && request.resource.data.keys().hasOnly([
+        'id',
+        'propertiesBase64',
+        'encoding',
+        'updatedAt'
+      ])
+      && request.resource.data.id == cardId
+      && request.resource.data.propertiesBase64 is string
+      && request.resource.data.propertiesBase64.size() > 0
+      && request.resource.data.propertiesBase64.size() <= 16384
+      && request.resource.data.encoding == 'base64-json'
+      && request.resource.data.updatedAt is int;
+    }
+
+    function validCollectionPayload(userId) {
+      return request.resource.data.keys().hasAll([
+        'userId',
+        'cards',
+        'totalCards',
+        'uniqueCards',
+        'updatedAt'
+      ])
+      && request.resource.data.keys().hasOnly([
+        'userId',
+        'cards',
+        'totalCards',
+        'uniqueCards',
+        'updatedAt'
+      ])
+      && request.resource.data.userId == userId
+      && request.resource.data.cards is map
+      && request.resource.data.totalCards is int
+      && request.resource.data.totalCards >= 0
+      && request.resource.data.uniqueCards is int
+      && request.resource.data.uniqueCards >= 0
+      && request.resource.data.uniqueCards == request.resource.data.cards.size()
+      && request.resource.data.updatedAt is int;
+    }
+
+    // 1. Table des utilisateurs (`users/{uid}`)
+    // Propriétaire : accès à son propre document sans pouvoir s'auto-promouvoir admin.
+    // Administrateur (`role == 'admin'`) : accès complet pour gérer la base utilisateurs.
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if validUserPayload(userId) && (
+        (isOwner(userId) && request.resource.data.role == 'user') ||
+        isAdmin()
+      );
+
+      allow update: if validUserPayload(userId) && (
+        (isOwner(userId) && request.resource.data.role == resource.data.role) ||
+        isAdmin()
+      );
+
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // 2. Table référençant les cartes (`cards/{cardId}`) avec leurs propriétés en Base64
+    // Lecture publique ; initialisation des cartes manquantes autorisée aux utilisateurs authentifiés ;
+    // modification et suppression réservées aux administrateurs.
+    match /cards/{cardId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && validCardPayload(cardId);
+      allow update: if isAdmin() && validCardPayload(cardId);
+      allow delete: if isAdmin();
+    }
+
+    // 3. Table des collections des utilisateurs (`collections/{uid}`)
+    // Propriétaire : gestion de sa propre collection ; Administrateur : accès complet.
+    match /collections/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if (isOwner(userId) || isAdmin()) && validCollectionPayload(userId);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Migration douce depuis l'ancienne collection `profiles/{uid}` (lecture et suppression uniquement).
     match /profiles/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-
-      allow create, update: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.keys().hasAll([
-          'id',
-          'pseudo',
-          'points',
-          'lastGachaPullAt',
-          'collection',
-          'createdAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'id',
-          'pseudo',
-          'points',
-          'lastGachaPullAt',
-          'collection',
-          'createdAt'
-        ])
-        && request.resource.data.id == userId
-        && request.resource.data.pseudo is string
-        && request.resource.data.pseudo.size() >= 3
-        && request.resource.data.pseudo.size() <= 20
-        && request.resource.data.points is int
-        && request.resource.data.points >= 0
-        && (request.resource.data.lastGachaPullAt == null || request.resource.data.lastGachaPullAt is int)
-        && request.resource.data.collection is map
-        && request.resource.data.createdAt is int;
-
-      allow delete: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if isOwner(userId) || isAdmin();
+      allow create, update: if false;
     }
 
     // Tout le reste est refusé par défaut.

@@ -236,7 +236,7 @@ export default function Gacha() {
         <title>Gacha Wikimaster — Musée des réussites de l&apos;Humanité</title>
         <meta
           name="description"
-          content="Ouvrez votre pack gratuit Wikimaster toutes les 4 heures pour collectionner les 27 cartes du Musée des réussites de l'Humanité (2006–2046)."
+          content={`Ouvrez votre pack gratuit Wikimaster toutes les 4 heures pour collectionner les ${CARDS.length.toLocaleString("fr-FR")} cartes du Musée des réussites de l'Humanité (2006–2046).`}
         />
       </Helmet>
 

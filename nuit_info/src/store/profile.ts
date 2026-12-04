@@ -9,9 +9,12 @@ export const GACHA_COOLDOWN_MS = 4 * 60 * 60 * 1000;
 /** Points offerts à la création d'un profil. */
 export const STARTING_POINTS = 100;
 
+export type UserRole = "admin" | "user";
+
 export interface Profile {
   id: string;
   pseudo: string;
+  role: UserRole;
   points: number;
   /** Date du dernier tirage gratuit (epoch ms), null si jamais tiré. */
   lastGachaPullAt: number | null;
@@ -24,10 +27,16 @@ export function profileIdFromPseudo(pseudo: string): string {
   return pseudo.trim().toLowerCase();
 }
 
-export function createProfile(pseudo: string, now = Date.now(), id = profileIdFromPseudo(pseudo)): Profile {
+export function createProfile(
+  pseudo: string,
+  now = Date.now(),
+  id = profileIdFromPseudo(pseudo),
+  role: UserRole = "user",
+): Profile {
   return {
     id,
     pseudo: pseudo.trim(),
+    role,
     points: STARTING_POINTS,
     lastGachaPullAt: null,
     collection: {},

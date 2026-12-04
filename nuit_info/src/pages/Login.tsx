@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { authErrorMessage } from "../auth/authErrors";
 import { requestPasswordReset, signInWithEmail, signInWithGoogle } from "../auth/authService";
+import { findDevAccountByCredentials } from "../auth/devAccounts";
 import { safeRedirectPath, validateEmail } from "../auth/validation";
 import AuthCard from "../components/auth/AuthCard";
 import FormAlert from "../components/auth/FormAlert";
@@ -44,11 +45,16 @@ export default function Login() {
     if (submitting) return;
     setError(null);
 
-    const invalidEmail = validateEmail(email);
-    setEmailError(invalidEmail);
-    if (invalidEmail || !password) {
-      if (!password && !invalidEmail) setError("Saisissez votre mot de passe.");
-      return;
+    const devMatch = findDevAccountByCredentials(email, password);
+    if (!devMatch) {
+      const invalidEmail = validateEmail(email);
+      setEmailError(invalidEmail);
+      if (invalidEmail || !password) {
+        if (!password && !invalidEmail) setError("Saisissez votre mot de passe.");
+        return;
+      }
+    } else {
+      setEmailError(null);
     }
 
     setSubmitting(true);
@@ -105,7 +111,7 @@ export default function Login() {
       </label>
       <input
         id="login-email"
-        type="email"
+        type={import.meta.env.DEV && mode === "login" ? "text" : "email"}
         inputMode="email"
         autoComplete="username"
         autoCapitalize="none"
@@ -195,7 +201,7 @@ export default function Login() {
               </span>
             </label>
 
-            <button type="submit" className="btn btn-primary tw:w-full" disabled={submitting || !configured}>
+            <button type="submit" className="btn btn-primary tw:w-full" disabled={submitting || (!configured && !import.meta.env.DEV)}>
               {submitting ? "Connexion…" : "Se connecter"}
             </button>
           </form>

@@ -202,7 +202,9 @@ export default function MentionsLegales() {
                   </li>
                   <li>
                     <strong className="tw:font-semibold tw:text-white">Cloud Firestore</strong>{" "}
-                    (<code className="tw:text-white">profiles/&#123;uid&#125;</code>) et cache{" "}
+                    (<code className="tw:text-white">users/&#123;uid&#125;</code>,{" "}
+                    <code className="tw:text-white">collections/&#123;uid&#125;</code> et référentiel{" "}
+                    <code className="tw:text-white">cards/&#123;cardId&#125;</code> en Base64) et cache{" "}
                     <code className="tw:text-white">castordevs:v1:profiles</code> : pseudonyme
                     choisi (3 à 20 caractères), solde de points virtuels, horodatage du dernier
                     tirage gratuit gacha, collection de cartes et date de création du profil.

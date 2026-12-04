@@ -12,12 +12,12 @@ import { getCurrentProfile } from "../store/profileRepo";
 const COOLDOWN_HOURS = Math.round(GACHA_COOLDOWN_MS / 3_600_000);
 const CATEGORY_COUNT = Object.keys(CATEGORIES).length;
 
-/** Cartes mises en vitrine dans le hero (une par rareté haute). */
-const SHOWCASE_IDS = ["james-webb", "crispr-cas9", "vaccins-arnm"];
+/** Cartes mises en vitrine dans le hero (pièces emblématiques Wikimaster). */
+const SHOWCASE_IDS = ["N1-ESP-0038", "N2-SAN-0014", "N1-ECO-0013"];
 const SHOWCASE = SHOWCASE_IDS.map(getCard).filter((c): c is Card => c !== undefined);
 
 /** Quelques jalons pour la frise chronologique. */
-const TIMELINE_IDS = ["smartphone-tactile", "boson-de-higgs", "accord-de-paris", "trou-noir-image", "fusion-ignition", "premiers-pas-mars"];
+const TIMELINE_IDS = ["N1-ECO-0001", "N1-SCI-0032", "N1-ECO-0013", "N2-ESP-0005", "N3-ECO-0002", "N4-ESP-0004"];
 const TIMELINE = TIMELINE_IDS.map(getCard).filter((c): c is Card => c !== undefined);
 
 const FEATURES = [
@@ -38,7 +38,7 @@ const FEATURES = [
   {
     icon: "🏛️",
     titre: "Votre collection",
-    texte: `Complétez l'album du musée : ${CARDS.length} cartes à découvrir, de 2006 à 2046, réparties en ${CATEGORY_COUNT} galeries.`,
+    texte: `Complétez l'album du musée : ${CARDS.length.toLocaleString("fr-FR")} cartes à découvrir, de 2006 à 2046, réparties en ${CATEGORY_COUNT} galeries.`,
     to: "/collection",
     cta: "Voir ma collection",
   },

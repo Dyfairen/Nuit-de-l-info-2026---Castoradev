@@ -1,19 +1,59 @@
 // Persistance des profils : seul module qui touche au stockage.
-// L'identité est gérée par Firebase Auth (UID) et les profils sont persistés dans Cloud Firestore
-// (collection `profiles/{uid}`), avec un cache localStorage en repli hors-ligne.
+// L'identité est gérée par Firebase Auth (UID) et les données sont persistées dans Cloud Firestore
+// sur deux collections distinctes :
+// - `users/{uid}` : données utilisateur (id, pseudo, role, points, lastGachaPullAt, createdAt, updatedAt)
+// - `collections/{uid}` : collection de cartes possédées (userId, cards, totalCards, uniqueCards, updatedAt)
+// avec un cache localStorage en repli hors-ligne.
 
 import { signOut, type User } from "firebase/auth";
-import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
-import { auth, db } from "../lib/firebase";
-import { createProfile, type Profile } from "./profile";
+import { doc, getDoc, writeBatch, type Firestore } from "firebase/firestore";
+import {
+  buildDevProfile,
+  clearDevSessionAccount,
+  findDevAccountByEmail,
+  getDevSessionAccount,
+} from "../auth/devAccounts";
+import { auth, db, FIRESTORE_COLLECTIONS } from "../lib/firebase";
+import { getCard } from "../data/cards";
+import { createProfile, type Profile, type UserRole } from "./profile";
 
 const PROFILES_KEY = "castordevs:v1:profiles";
-const FIRESTORE_COLLECTION = "profiles";
+const LEGACY_PROFILES_COLLECTION = "profiles";
 
 /** Événement émis quand le profil ou la session change (écouté par le Header et les pages). */
 export const PROFILE_UPDATED_EVENT = "castordevs:profile-updated";
 
+export interface FirestoreUserDoc {
+  id: string;
+  pseudo: string;
+  role: UserRole;
+  points: number;
+  lastGachaPullAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface FirestoreUserCollectionDoc {
+  userId: string;
+  cards: Record<string, number>;
+  totalCards: number;
+  uniqueCards: number;
+  updatedAt: number;
+}
+
 type ProfileMap = Record<string, Profile>;
+
+function isUserRole(value: unknown): value is UserRole {
+  return value === "admin" || value === "user";
+}
+
+function isCollectionMap(value: unknown): value is Record<string, number> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.values(value).every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0)
+  );
+}
 
 function isProfile(value: unknown): value is Profile {
   if (typeof value !== "object" || value === null) return false;
@@ -21,13 +61,82 @@ function isProfile(value: unknown): value is Profile {
   return (
     typeof p.id === "string" &&
     typeof p.pseudo === "string" &&
+    (p.role === undefined || isUserRole(p.role)) &&
     typeof p.points === "number" &&
     (p.lastGachaPullAt === null || typeof p.lastGachaPullAt === "number") &&
-    typeof p.collection === "object" &&
-    p.collection !== null &&
-    Object.values(p.collection).every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0) &&
+    isCollectionMap(p.collection) &&
     typeof p.createdAt === "number"
   );
+}
+
+function isUserDoc(value: unknown): value is FirestoreUserDoc {
+  if (typeof value !== "object" || value === null) return false;
+  const u = value as Record<string, unknown>;
+  return (
+    typeof u.id === "string" &&
+    typeof u.pseudo === "string" &&
+    isUserRole(u.role) &&
+    typeof u.points === "number" &&
+    Number.isInteger(u.points) &&
+    u.points >= 0 &&
+    (u.lastGachaPullAt === null || typeof u.lastGachaPullAt === "number") &&
+    typeof u.createdAt === "number" &&
+    typeof u.updatedAt === "number"
+  );
+}
+
+function isUserCollectionDoc(value: unknown): value is FirestoreUserCollectionDoc {
+  if (typeof value !== "object" || value === null) return false;
+  const c = value as Record<string, unknown>;
+  return (
+    typeof c.userId === "string" &&
+    isCollectionMap(c.cards) &&
+    typeof c.totalCards === "number" &&
+    typeof c.uniqueCards === "number" &&
+    typeof c.updatedAt === "number"
+  );
+}
+
+export function normalizeCollectionMap(collection: Record<string, number>): Record<string, number> {
+  const normalized: Record<string, number> = {};
+  for (const [cardId, count] of Object.entries(collection)) {
+    if (typeof count === "number" && Number.isInteger(count) && count > 0 && getCard(cardId)) {
+      normalized[cardId] = count;
+    }
+  }
+  return normalized;
+}
+
+export function toFirestoreUserDoc(profile: Profile, now = Date.now()): FirestoreUserDoc {
+  return {
+    id: profile.id,
+    pseudo: profile.pseudo,
+    role: profile.role ?? "user",
+    points: profile.points,
+    lastGachaPullAt: profile.lastGachaPullAt,
+    createdAt: profile.createdAt,
+    updatedAt: now,
+  };
+}
+
+export function toFirestoreUserCollectionDoc(profile: Profile, now = Date.now()): FirestoreUserCollectionDoc {
+  const cards = normalizeCollectionMap(profile.collection);
+  const counts = Object.values(cards);
+  const totalCards = counts.reduce((sum, n) => sum + n, 0);
+  return {
+    userId: profile.id,
+    cards,
+    totalCards,
+    uniqueCards: counts.length,
+    updatedAt: now,
+  };
+}
+
+async function writeProfileToFirestore(firestore: Firestore, profile: Profile, now = Date.now()): Promise<void> {
+  const batch = writeBatch(firestore);
+  batch.set(doc(firestore, FIRESTORE_COLLECTIONS.users, profile.id), toFirestoreUserDoc(profile, now));
+  batch.set(doc(firestore, FIRESTORE_COLLECTIONS.collections, profile.id), toFirestoreUserCollectionDoc(profile, now));
+  await batch.commit();
 }
 
 /** Lit le cache local des profils ; une donnée corrompue est ignorée au lieu de faire planter l'app. */
@@ -39,7 +148,9 @@ function readLocalProfiles(): ProfileMap {
     if (typeof parsed !== "object" || parsed === null) return {};
     const result: ProfileMap = {};
     for (const [id, value] of Object.entries(parsed)) {
-      if (isProfile(value)) result[id] = value;
+      if (isProfile(value)) {
+        result[id] = { ...value, role: value.role ?? "user" };
+      }
     }
     return result;
   } catch {
@@ -90,33 +201,86 @@ export async function ensureProfile(user: User, pseudo?: string): Promise<Profil
   const localProfiles = readLocalProfiles();
   const localExisting = localProfiles[user.uid];
   const desiredPseudo = pseudo?.trim();
+  const devPreset = findDevAccountByEmail(user.email);
 
   if (db) {
     try {
-      const ref = doc(db, FIRESTORE_COLLECTION, user.uid);
-      const snapshot = await getDoc(ref);
-      if (snapshot.exists()) {
-        const data = snapshot.data();
-        if (isProfile(data)) {
-          if (desiredPseudo && data.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo)) {
-            const updated: Profile = { ...data, pseudo: desiredPseudo };
-            await setDoc(ref, updated);
-            cacheLocalProfile(updated);
-            return updated;
-          }
-          cacheLocalProfile(data);
-          return data;
+      const userRef = doc(db, FIRESTORE_COLLECTIONS.users, user.uid);
+      const collectionRef = doc(db, FIRESTORE_COLLECTIONS.collections, user.uid);
+      const [userSnap, collectionSnap] = await Promise.all([getDoc(userRef), getDoc(collectionRef)]);
+
+      if (userSnap.exists() && isUserDoc(userSnap.data())) {
+        const userDoc = userSnap.data() as FirestoreUserDoc;
+        const hasCollectionDoc = collectionSnap.exists() && isUserCollectionDoc(collectionSnap.data());
+        const cards = hasCollectionDoc
+          ? normalizeCollectionMap((collectionSnap.data() as FirestoreUserCollectionDoc).cards)
+          : normalizeCollectionMap(localExisting?.collection ?? {});
+
+        let profile: Profile = {
+          id: userDoc.id,
+          pseudo: userDoc.pseudo,
+          role: userDoc.role,
+          points: userDoc.points,
+          lastGachaPullAt: userDoc.lastGachaPullAt,
+          collection: cards,
+          createdAt: userDoc.createdAt,
+        };
+
+        const needsPseudoUpdate = Boolean(desiredPseudo && profile.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo));
+        if (needsPseudoUpdate && desiredPseudo) {
+          profile = { ...profile, pseudo: desiredPseudo };
         }
+
+        if (needsPseudoUpdate || !hasCollectionDoc) {
+          await writeProfileToFirestore(db, profile);
+        }
+
+        cacheLocalProfile(profile);
+        return profile;
       }
 
-      // Migration douce depuis le cache local ou création d'un nouveau profil dans Firestore.
+      // Migration douce depuis l'ancien document `profiles/{uid}`, le cache local, ou création d'un nouveau profil.
+      const legacyRef = doc(db, LEGACY_PROFILES_COLLECTION, user.uid);
+      const legacySnap = await getDoc(legacyRef);
+      const legacyData = legacySnap.exists() && isProfile(legacySnap.data()) ? (legacySnap.data() as Profile) : undefined;
+
       const base =
-        localExisting ?? createProfile(desiredPseudo || defaultPseudo(user), Date.now(), user.uid);
-      const created: Profile =
-        desiredPseudo && base.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo)
-          ? { ...base, pseudo: desiredPseudo }
-          : base;
-      await setDoc(ref, created);
+        legacyData ??
+        localExisting ??
+        (devPreset
+          ? { ...buildDevProfile(devPreset), id: user.uid }
+          : createProfile(desiredPseudo || defaultPseudo(user), Date.now(), user.uid));
+
+      // Côté client, un utilisateur non-admin ne peut s'auto-attribuer que le rôle `user` selon firestore.rules.
+      let isTokenAdmin = false;
+      try {
+        const token = await user.getIdTokenResult();
+        isTokenAdmin = token.claims.role === "admin";
+      } catch {
+        isTokenAdmin = false;
+      }
+
+      const targetRole: UserRole = isTokenAdmin && devPreset?.role === "admin" ? "admin" : (base.role ?? "user") === "admin" && isTokenAdmin ? "admin" : "user";
+
+      const created: Profile = {
+        ...base,
+        role: targetRole,
+        pseudo:
+          desiredPseudo && base.pseudo !== desiredPseudo && !validatePseudo(desiredPseudo)
+            ? desiredPseudo
+            : base.pseudo,
+        collection: normalizeCollectionMap(base.collection),
+      };
+
+      const now = Date.now();
+      const batch = writeBatch(db);
+      batch.set(userRef, toFirestoreUserDoc(created, now));
+      batch.set(collectionRef, toFirestoreUserCollectionDoc(created, now));
+      if (legacyData) {
+        batch.delete(legacyRef);
+      }
+      await batch.commit();
+
       cacheLocalProfile(created);
       return created;
     } catch (err) {
@@ -134,30 +298,54 @@ export async function ensureProfile(user: User, pseudo?: string): Promise<Profil
     }
     return localExisting;
   }
-  const created = createProfile(desiredPseudo || defaultPseudo(user), Date.now(), user.uid);
+  const created = devPreset
+    ? { ...buildDevProfile(devPreset), id: user.uid }
+    : createProfile(desiredPseudo || defaultPseudo(user), Date.now(), user.uid);
+  cacheLocalProfile(created);
+  return created;
+}
+
+function getDevFallbackProfile(): Profile | null {
+  if (!import.meta.env.DEV) return null;
+  const devAccount = getDevSessionAccount();
+  if (!devAccount) return null;
+  const localProfiles = readLocalProfiles();
+  const existing = localProfiles[devAccount.uid];
+  if (existing) return existing;
+  const created = buildDevProfile(devAccount);
   cacheLocalProfile(created);
   return created;
 }
 
 /** Profil de la session en cours, ou null si personne n'est connecté. */
 export async function getCurrentProfile(): Promise<Profile | null> {
-  if (!auth) return null;
+  if (!auth) {
+    return getDevFallbackProfile();
+  }
   await auth.authStateReady();
   const user = auth.currentUser;
-  if (!user) return null;
+  if (!user) {
+    return getDevFallbackProfile();
+  }
   return ensureProfile(user);
 }
 
 export async function logout(): Promise<void> {
+  clearDevSessionAccount();
   if (auth) await signOut(auth);
 }
 
 export async function saveProfile(profile: Profile): Promise<Profile> {
-  cacheLocalProfile(profile);
+  const normalizedProfile: Profile = {
+    ...profile,
+    role: profile.role ?? "user",
+    collection: normalizeCollectionMap(profile.collection),
+  };
+  cacheLocalProfile(normalizedProfile);
 
-  if (db && auth?.currentUser?.uid === profile.id) {
+  if (db && auth?.currentUser?.uid === normalizedProfile.id) {
     try {
-      await setDoc(doc(db, FIRESTORE_COLLECTION, profile.id), profile);
+      await writeProfileToFirestore(db, normalizedProfile);
     } catch (err) {
       if (import.meta.env.DEV) {
         console.warn("[profileRepo] Échec d'enregistrement Firestore, conservé en cache local :", err);
@@ -165,16 +353,25 @@ export async function saveProfile(profile: Profile): Promise<Profile> {
     }
   }
 
-  return profile;
+  return normalizedProfile;
 }
 
 /** Supprime le profil et ses données (droit à l'effacement, « Conforme by design »). */
 export async function deleteProfile(id: string): Promise<void> {
   removeLocalProfile(id);
 
+  const devSession = getDevSessionAccount();
+  if (devSession?.uid === id) {
+    clearDevSessionAccount();
+  }
+
   if (db && auth?.currentUser?.uid === id) {
     try {
-      await deleteDoc(doc(db, FIRESTORE_COLLECTION, id));
+      const batch = writeBatch(db);
+      batch.delete(doc(db, FIRESTORE_COLLECTIONS.users, id));
+      batch.delete(doc(db, FIRESTORE_COLLECTIONS.collections, id));
+      batch.delete(doc(db, LEGACY_PROFILES_COLLECTION, id));
+      await batch.commit();
     } catch (err) {
       if (import.meta.env.DEV) {
         console.warn("[profileRepo] Échec de suppression Firestore :", err);

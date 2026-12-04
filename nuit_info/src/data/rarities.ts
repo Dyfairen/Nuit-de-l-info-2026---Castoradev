@@ -30,7 +30,7 @@ export const RARITIES = {
     couleur: "#f59e0b",
   },
   futur: {
-    label: "Futur",
+    label: "Futuriste",
     ordre: 5,
     valeurPointsDefausse: 250,
     tauxGacha: 0.01,

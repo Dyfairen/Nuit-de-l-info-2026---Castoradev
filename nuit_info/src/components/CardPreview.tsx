@@ -1,5 +1,6 @@
 import { CATEGORIES, type Card } from "../data/types";
 import { RARITIES } from "../data/rarities";
+import CardVisual from "./CardVisual";
 
 interface CardPreviewProps {
   card: Card;
@@ -26,11 +27,14 @@ export default function CardPreview({ card, compact = false, className = "" }: C
       </div>
 
       <div
-        className={`tw:my-4 tw:flex tw:items-center tw:justify-center tw:rounded-xl tw:bg-[var(--color-museum-bg)] ${compact ? "tw:h-20 tw:text-4xl" : "tw:h-28 tw:text-5xl"}`}
+        className={`tw:relative tw:my-4 tw:flex tw:items-center tw:justify-center tw:overflow-hidden tw:rounded-xl tw:bg-[var(--color-museum-bg)] ${compact ? "tw:h-24" : "tw:h-32"}`}
         style={{ backgroundImage: `radial-gradient(circle at 50% 40%, ${rarity.couleur}33, transparent 70%)` }}
-        aria-hidden="true"
       >
-        {card.illustration}
+        <CardVisual
+          card={card}
+          imgClassName="tw:h-full tw:w-full tw:object-cover"
+          emojiClassName={compact ? "tw:text-4xl" : "tw:text-5xl"}
+        />
       </div>
 
       <h3 className={`tw:font-bold tw:text-white ${compact ? "tw:text-sm" : "tw:text-base"}`}>{card.nom}</h3>

@@ -79,6 +79,13 @@ if (isFirebaseConfigured) {
 
 export { auth, db };
 
+/** Noms des collections Firestore utilisées par l'application. */
+export const FIRESTORE_COLLECTIONS = {
+  users: "users",
+  cards: "cards",
+  collections: "collections",
+} as const;
+
 /** Renvoie l'instance Auth ou lève une erreur explicite si Firebase n'est pas configuré. */
 export function requireAuth(): Auth {
   if (!auth) {

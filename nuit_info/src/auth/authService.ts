@@ -15,8 +15,9 @@ import {
   type User,
 } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
-import { requireAuth } from "../lib/firebase";
+import { auth, requireAuth } from "../lib/firebase";
 import { ensureProfile, PROFILE_UPDATED_EVENT, validatePseudo } from "../store/profileRepo";
+import { clearDevSessionAccount, findDevAccountByCredentials, setDevSessionAccount } from "./devAccounts";
 import { normalizeEmail, validateEmail, validatePassword } from "./validation";
 
 /**
@@ -32,14 +33,52 @@ function actionCodeSettings() {
   return { url: `${window.location.origin}/login`, handleCodeInApp: false };
 }
 
-export async function signInWithEmail(email: string, password: string, remember: boolean): Promise<User> {
-  const auth = requireAuth();
+export async function signInWithEmail(email: string, password: string, remember: boolean): Promise<User | null> {
+  const devAccount = findDevAccountByCredentials(email, password);
+  if (devAccount) {
+    if (!auth) {
+      setDevSessionAccount(devAccount);
+      window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
+      return null;
+    }
+
+    await applyPersistence(remember);
+    let signedInUser: User;
+    try {
+      const result = await signInWithEmailAndPassword(auth, devAccount.email, devAccount.firebasePassword);
+      signedInUser = result.user;
+    } catch (err) {
+      const isEmulatorMode = Boolean(import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL);
+      if (isEmulatorMode && err instanceof FirebaseError && err.code === "auth/network-request-failed") {
+        // Émulateur non démarré : repli sur la session dev locale pour ne pas bloquer l'exécution.
+        setDevSessionAccount(devAccount);
+        window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
+        return null;
+      }
+
+      const canAutoCreateInEmulator =
+        isEmulatorMode &&
+        err instanceof FirebaseError &&
+        (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential");
+      if (!canAutoCreateInEmulator) throw err;
+
+      const created = await createUserWithEmailAndPassword(auth, devAccount.email, devAccount.firebasePassword);
+      await updateProfile(created.user, { displayName: devAccount.pseudo });
+      signedInUser = created.user;
+    }
+
+    await ensureProfile(signedInUser, devAccount.pseudo);
+    window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
+    return signedInUser;
+  }
+
+  const firebaseAuth = requireAuth();
   const emailError = validateEmail(email);
   if (emailError || !password) {
     throw new FirebaseError("auth/invalid-credential", "Identifiants invalides");
   }
   await applyPersistence(remember);
-  const { user } = await signInWithEmailAndPassword(auth, normalizeEmail(email), password);
+  const { user } = await signInWithEmailAndPassword(firebaseAuth, normalizeEmail(email), password);
   await ensureProfile(user);
   window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
   return user;
@@ -102,5 +141,7 @@ export async function resendVerificationEmail(): Promise<void> {
 }
 
 export async function signOutUser(): Promise<void> {
-  await signOut(requireAuth());
+  clearDevSessionAccount();
+  if (auth) await signOut(auth);
+  window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
 }

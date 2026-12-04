@@ -1,6 +1,6 @@
 // Logique pure du tirage gacha « à la Wikimaster » (probabilités, tirage, formatage du cooldown).
 
-import { CARDS } from "../data/cards";
+import { CARDS, getCard } from "../data/cards";
 import { RARITIES, RARITY_IDS, type RarityId } from "../data/rarities";
 import type { Card } from "../data/types";
 import { addCard, getCopies, markPulled, type Profile } from "../store/profile";
@@ -28,11 +28,11 @@ export function rollRarity(random: () => number = Math.random): RarityId {
   return RARITY_IDS[RARITY_IDS.length - 1];
 }
 
-/** Tire une carte aléatoire dans le catalogue en respectant la table des probabilités. */
+/** Tire une carte aléatoire dans le catalogue en respectant la table des probabilités (hors cartes exclusives Casino). */
 export function drawGachaCard(random: () => number = Math.random): Card {
   const rarity = rollRarity(random);
-  const pool = CARDS.filter((card) => card.rarete === rarity && !card.casinoExclusive);
-  const fallback = CARDS.filter((card) => !card.casinoExclusive);
+  const pool = CARDS.filter((card) => card.rarete === rarity && card.disponible !== "casino" && !card.casinoExclusive);
+  const fallback = CARDS.filter((card) => card.disponible !== "casino" && !card.casinoExclusive);
   const source = pool.length > 0 ? pool : fallback.length > 0 ? fallback : CARDS;
   const index = Math.min(source.length - 1, Math.floor(random() * source.length));
   return source[index];
@@ -69,16 +69,40 @@ export function formatCooldown(remainingMs: number): string {
   return [hours, minutes, seconds].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
+const RARITY_TOTAL_COUNTS: Readonly<Record<RarityId, number>> = (() => {
+  const counts: Record<RarityId, number> = {
+    commune: 0,
+    rare: 0,
+    epique: 0,
+    legendaire: 0,
+    futur: 0,
+  };
+  for (const card of CARDS) {
+    counts[card.rarete] += 1;
+  }
+  return counts;
+})();
+
 /** Retourne le nombre de cartes découvertes et totales par rareté. */
 export function getRarityDiscoveryProgress(profile: Profile) {
-  return RARITY_IDS.map((rarityId) => {
-    const cardsOfRarity = CARDS.filter((c) => c.rarete === rarityId);
-    const ownedCount = cardsOfRarity.filter((c) => (profile.collection[c.id] ?? 0) > 0).length;
-    return {
-      rarityId,
-      rarity: RARITIES[rarityId],
-      ownedCount,
-      totalCount: cardsOfRarity.length,
-    };
-  });
+  const ownedByRarity: Record<RarityId, number> = {
+    commune: 0,
+    rare: 0,
+    epique: 0,
+    legendaire: 0,
+    futur: 0,
+  };
+
+  for (const [cardId, count] of Object.entries(profile.collection)) {
+    if (count <= 0) continue;
+    const card = getCard(cardId);
+    if (card) ownedByRarity[card.rarete] += 1;
+  }
+
+  return RARITY_IDS.map((rarityId) => ({
+    rarityId,
+    rarity: RARITIES[rarityId],
+    ownedCount: ownedByRarity[rarityId],
+    totalCount: RARITY_TOTAL_COUNTS[rarityId],
+  }));
 }
