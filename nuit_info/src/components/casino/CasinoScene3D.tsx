@@ -367,6 +367,7 @@ export default function CasinoScene3D({
     const container = containerRef.current;
     if (!container) return;
 
+    const interactiveTargets: THREE.Object3D[] = [];
     const disposables: Array<{ dispose: () => void }> = [];
     const track = <T extends { dispose: () => void }>(item: T): T => {
       disposables.push(item);
@@ -429,6 +430,7 @@ export default function CasinoScene3D({
     floorMesh.receiveShadow = true;
     floorMesh.userData.walkableFloor = true;
     scene.add(floorMesh);
+    interactiveTargets.push(floorMesh);
 
     // ——— Murs & Colonnes Art Déco ———
     const wallMat = track(
@@ -580,6 +582,7 @@ export default function CasinoScene3D({
     slotGroup.add(pedestal, body, frame, screenBack, crown, slotSign);
     tagInteractive(slotGroup, "slot");
     scene.add(slotGroup);
+    interactiveTargets.push(slotGroup);
 
     // ——— ZONE 2 : TABLE DE BLACKJACK ———
     const bjGroup = new THREE.Group();
@@ -629,6 +632,7 @@ export default function CasinoScene3D({
     bjGroup.add(bjBase, bjRim, bjFelt, shoe, cardStack, bjSign);
     tagInteractive(bjGroup, "blackjack");
     scene.add(bjGroup);
+    interactiveTargets.push(bjGroup);
 
     // ——— ZONE 3 : ROULETTE AMÉRICAINE (00) ———
     const roulGroup = new THREE.Group();
@@ -670,6 +674,7 @@ export default function CasinoScene3D({
     roulGroup.add(roulTableBase, roulFelt, bowlOuter, rouletteRotor, turret, ivoryBall, roulSign);
     tagInteractive(roulGroup, "roulette");
     scene.add(roulGroup);
+    interactiveTargets.push(roulGroup);
 
     // ——— Points d'intérêt Street View au sol ———
     const waypointMeshes: Array<{ mesh: THREE.Mesh; pos: THREE.Vector3; gameId?: CasinoGameId; yaw?: number }> = [];
@@ -689,6 +694,7 @@ export default function CasinoScene3D({
       ring.position.copy(wp.pos);
       ring.userData.waypoint = wp;
       scene.add(ring);
+      interactiveTargets.push(ring);
       waypointMeshes.push({ mesh: ring, pos: wp.pos, gameId: wp.gameId, yaw: wp.yaw });
     });
 
@@ -760,7 +766,7 @@ export default function CasinoScene3D({
       }
 
       raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(scene.children, true);
+      const hits = raycaster.intersectObjects(interactiveTargets, true);
       let foundLabel: string | null = null;
       for (const hit of hits) {
         const gId = hit.object.userData.gameId as CasinoGameId | undefined;
@@ -785,7 +791,7 @@ export default function CasinoScene3D({
 
       updatePointerNdc(e.clientX, e.clientY);
       raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(scene.children, true);
+      const hits = raycaster.intersectObjects(interactiveTargets, true);
       for (const hit of hits) {
         const gId = hit.object.userData.gameId as CasinoGameId | undefined;
         if (gId) {
@@ -821,33 +827,54 @@ export default function CasinoScene3D({
     };
     window.addEventListener("resize", onResize);
 
-    // ——— Boucle d'animation (sobre et propre) ———
+    // ——— Boucle d'animation (sobre : pause en arrière-plan, raycast ciblé et throttling sous modale) ———
     const clock = new THREE.Clock();
     const forwardVec = new THREE.Vector3();
     const rightVec = new THREE.Vector3();
     const lookMatrix = new THREE.Matrix4();
     const targetQuat = new THREE.Quaternion();
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let lastNearGame: CasinoGameId | null = null;
     let rafId = 0;
+    let lastFocusedIdleRenderAt = 0;
 
     const animate = () => {
+      if (document.visibilityState === "hidden") {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
       const rig = cameraRigRef.current;
-
-      // Animations d'ambiance
-      chandelierGroup.rotation.y = elapsed * 0.15;
-      particles.rotation.y = elapsed * 0.03;
-
+      const activeFocus = focusedGameRef.current;
       const activeSpin = spinningGameRef.current;
+      const reduceMotion = reducedMotionQuery.matches;
+
+      // Lorsque l'utilisateur joue dans une modale 2D sans spin 3D et que la caméra est posée,
+      // on réduit la cadence WebGL à ~15 FPS (économie GPU/batterie ~75 %).
+      if (activeFocus && !activeSpin) {
+        const zone = ZONES[activeFocus];
+        const settled = camera.position.distanceToSquared(zone.cameraFocusPos) < 0.0004;
+        if (settled && elapsed - lastFocusedIdleRenderAt < 1 / 15) {
+          return;
+        }
+        lastFocusedIdleRenderAt = elapsed;
+      }
+
+      // Animations d'ambiance (désactivées si prefers-reduced-motion: reduce)
+      if (!reduceMotion) {
+        chandelierGroup.rotation.y = elapsed * 0.15;
+        particles.rotation.y = elapsed * 0.03;
+      }
+
       // Rouleaux machine à sous + levier
       if (activeSpin === "slot") {
         reels[0].rotation.x += dt * 16;
         reels[1].rotation.x += dt * 20;
         reels[2].rotation.x += dt * 24;
         leverGroup.rotation.x = THREE.MathUtils.lerp(leverGroup.rotation.x, 0.75, 0.18);
-      } else {
+      } else if (!reduceMotion) {
         reels.forEach((r, idx) => {
           r.rotation.x += dt * (0.25 + idx * 0.08);
         });
@@ -855,30 +882,33 @@ export default function CasinoScene3D({
       }
 
       // Cylindre & bille de roulette
-      const roulSpeed = activeSpin === "roulette" ? 7.5 : 0.75;
-      rouletteRotor.rotation.y += dt * roulSpeed;
-      const ballAngle = -elapsed * (activeSpin === "roulette" ? 9.5 : 1.1);
-      const ballRadius = activeSpin === "roulette" ? 0.49 : 0.44;
-      ivoryBall.position.set(
-        -0.98 + Math.cos(ballAngle) * ballRadius,
-        1.12,
-        Math.sin(ballAngle) * ballRadius
-      );
+      if (activeSpin === "roulette" || !reduceMotion) {
+        const roulSpeed = activeSpin === "roulette" ? 7.5 : 0.75;
+        rouletteRotor.rotation.y += dt * roulSpeed;
+        const ballAngle = -elapsed * (activeSpin === "roulette" ? 9.5 : 1.1);
+        const ballRadius = activeSpin === "roulette" ? 0.49 : 0.44;
+        ivoryBall.position.set(
+          -0.98 + Math.cos(ballAngle) * ballRadius,
+          1.12,
+          Math.sin(ballAngle) * ballRadius
+        );
+      }
 
       // Pulsation des marqueurs au sol
-      waypointMeshes.forEach((wp, i) => {
-        const s = 1 + Math.sin(elapsed * 2.8 + i) * 0.08;
-        wp.mesh.scale.set(s, s, 1);
-      });
+      if (!reduceMotion) {
+        waypointMeshes.forEach((wp, i) => {
+          const s = 1 + Math.sin(elapsed * 2.8 + i) * 0.08;
+          wp.mesh.scale.set(s, s, 1);
+        });
+      }
 
-      const activeFocus = focusedGameRef.current;
       if (activeFocus) {
         // Zoom cinématique fluide sur la table/machine sélectionnée
         const zone = ZONES[activeFocus];
-        camera.position.lerp(zone.cameraFocusPos, 0.09);
+        camera.position.lerp(zone.cameraFocusPos, reduceMotion ? 1 : 0.09);
         lookMatrix.lookAt(camera.position, zone.cameraFocusLookAt, camera.up);
         targetQuat.setFromRotationMatrix(lookMatrix);
-        camera.quaternion.slerp(targetQuat, 0.09);
+        camera.quaternion.slerp(targetQuat, reduceMotion ? 1 : 0.09);
       } else {
         // Déplacement libre 1ère personne (ZQSD / WASD / Flèches)
         const moveForward =
@@ -951,10 +981,26 @@ export default function CasinoScene3D({
       renderer.render(scene, camera);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        if (rafId !== 0) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (rafId === 0) {
+        clock.getDelta();
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    if (document.visibilityState !== "hidden") {
+      rafId = requestAnimationFrame(animate);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId !== 0) cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("pointermove", onPointerMove);

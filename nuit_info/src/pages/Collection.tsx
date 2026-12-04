@@ -26,6 +26,17 @@ type OwnershipFilter = "all" | "owned" | "missing" | "duplicates";
 type SortOption = "catalog" | "rarity-desc" | "rarity-asc" | "copies-desc" | "year-desc";
 
 const PAGE_SIZE = 48;
+const SEARCH_DEBOUNCE_MS = 150;
+const SEARCH_HAYSTACK_CACHE = new WeakMap<Card, string>();
+
+function getCardSearchHaystack(card: Card): string {
+  let hay = SEARCH_HAYSTACK_CACHE.get(card);
+  if (hay === undefined) {
+    hay = `${card.nom} ${card.description} ${card.annee} ${CATEGORIES[card.categorie]}`.toLowerCase();
+    SEARCH_HAYSTACK_CACHE.set(card, hay);
+  }
+  return hay;
+}
 
 const CASINO_LABELS: Record<NonNullable<Card["casinoExclusive"]>, string> = {
   slot: "Machine à sous",
@@ -38,6 +49,7 @@ export default function Collection() {
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [rarityFilter, setRarityFilter] = useState<RarityId | "all">("all");
   const [categoryFilter, setCategoryFilter] = useState<CategoryId | "all">("all");
   const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>("all");
@@ -104,6 +116,15 @@ export default function Collection() {
   }, []);
 
   const profileId = profile?.id ?? null;
+  const profileCollection = profile?.collection ?? null;
+
+  useEffect(() => {
+    const delay = search.trim() ? SEARCH_DEBOUNCE_MS : 0;
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   useEffect(() => {
     if (!profileId) return;
@@ -113,9 +134,9 @@ export default function Collection() {
   }, [profileId]);
 
   const filteredCards = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = debouncedSearch.trim().toLowerCase();
     const list = CARDS.filter((card) => {
-      const copies = profile ? getCopies(profile, card.id) : 0;
+      const copies = profileCollection ? (profileCollection[card.id] ?? 0) : 0;
       // Carte jetée et pas encore ré-obtenue : elle a disparu de l'album.
       if (copies === 0 && hiddenCards.has(card.id)) return false;
       if (rarityFilter !== "all" && card.rarete !== rarityFilter) return false;
@@ -123,10 +144,7 @@ export default function Collection() {
       if (ownershipFilter === "owned" && copies === 0) return false;
       if (ownershipFilter === "missing" && copies > 0) return false;
       if (ownershipFilter === "duplicates" && copies <= 1) return false;
-      if (query) {
-        const hay = `${card.nom} ${card.description} ${card.annee} ${CATEGORIES[card.categorie]}`.toLowerCase();
-        if (!hay.includes(query)) return false;
-      }
+      if (query && !getCardSearchHaystack(card).includes(query)) return false;
       return true;
     });
 
@@ -140,13 +158,13 @@ export default function Collection() {
         return RARITIES[a.rarete].ordre - RARITIES[b.rarete].ordre;
       }
       if (sortBy === "copies-desc") {
-        const ca = profile ? getCopies(profile, a.id) : 0;
-        const cb = profile ? getCopies(profile, b.id) : 0;
+        const ca = profileCollection ? (profileCollection[a.id] ?? 0) : 0;
+        const cb = profileCollection ? (profileCollection[b.id] ?? 0) : 0;
         return cb - ca;
       }
       return b.annee.localeCompare(a.annee);
     });
-  }, [profile, search, rarityFilter, categoryFilter, ownershipFilter, sortBy, hiddenCards]);
+  }, [profileCollection, debouncedSearch, rarityFilter, categoryFilter, ownershipFilter, sortBy, hiddenCards]);
 
   // Nettoyage : une carte jetée qui a été ré-obtenue entre-temps redevient visible définitivement.
   useEffect(() => {

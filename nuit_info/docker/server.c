@@ -14,6 +14,9 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/time.h>
+#ifdef __linux__
+#include <sys/sendfile.h>
+#endif
 #include <unistd.h>
 #include <zlib.h>
 
@@ -62,13 +65,13 @@ static bool write_all(int fd, const void *buf, size_t len) {
   return true;
 }
 
-static bool str_casestr(const char *haystack, const char *needle) {
+static bool mem_casestr(const char *haystack, size_t hlen, const char *needle) {
   size_t nlen = strlen(needle);
   if (nlen == 0) return true;
-  for (const char *p = haystack; *p != '\0'; p++) {
+  if (hlen < nlen) return false;
+  for (size_t pos = 0; pos <= hlen - nlen; pos++) {
     size_t i = 0;
-    while (i < nlen && p[i] != '\0' &&
-           tolower((unsigned char)p[i]) == tolower((unsigned char)needle[i])) {
+    while (i < nlen && tolower((unsigned char)haystack[pos + i]) == tolower((unsigned char)needle[i])) {
       i++;
     }
     if (i == nlen) return true;
@@ -129,11 +132,7 @@ static bool accepts_gzip(const char *headers) {
     const char *eol = strstr(line, "\r\n");
     size_t len = eol ? (size_t)(eol - line) : strlen(line);
     if (len == 0) break;
-    char buf[512];
-    size_t copy_len = len < sizeof(buf) - 1 ? len : sizeof(buf) - 1;
-    memcpy(buf, line, copy_len);
-    buf[copy_len] = '\0';
-    if (copy_len > 16 && str_casestr(buf, "Accept-Encoding:") && str_casestr(buf, "gzip")) {
+    if (len > 16 && mem_casestr(line, len, "Accept-Encoding:") && mem_casestr(line, len, "gzip")) {
       return true;
     }
     if (!eol) break;
@@ -153,7 +152,24 @@ static void send_error(int fd, int status, const char *reason) {
   if (n > 0) write_all(fd, buf, (size_t)n);
 }
 
-static bool stream_raw_file(int client_fd, int file_fd) {
+static bool stream_raw_file(int client_fd, int file_fd, off_t file_size) {
+#ifdef __linux__
+  off_t offset = 0;
+  while (offset < file_size) {
+    size_t chunk = (size_t)(file_size - offset);
+    ssize_t sent = sendfile(client_fd, file_fd, &offset, chunk);
+    if (sent < 0) {
+      if (errno == EINTR || errno == EAGAIN) continue;
+      if (errno == EINVAL || errno == ENOSYS) break;
+      return false;
+    }
+    if (sent == 0) break;
+  }
+  if (offset >= file_size) return true;
+  if (lseek(file_fd, offset, SEEK_SET) < 0) return false;
+#else
+  (void)file_size;
+#endif
   char buf[IO_BUF_SIZE];
   for (;;) {
     ssize_t r = read(file_fd, buf, sizeof(buf));
@@ -340,7 +356,7 @@ static void handle_client(int client_fd) {
 
   if (hlen > 0 && write_all(client_fd, hdr, (size_t)hlen) && is_get) {
     if (!use_gz_file || client_gzip) {
-      stream_raw_file(client_fd, file_fd);
+      stream_raw_file(client_fd, file_fd, file_size);
     } else {
       stream_gunzip_file(client_fd, file_fd);
     }
@@ -448,6 +464,7 @@ int main(int argc, char **argv) {
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    pthread_attr_setstacksize(&attr, 64 * 1024);
     if (pthread_create(&tid, &attr, worker_thread, (void *)(intptr_t)client_fd) != 0) {
       close(client_fd);
     }

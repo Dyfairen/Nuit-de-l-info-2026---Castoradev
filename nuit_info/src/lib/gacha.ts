@@ -40,12 +40,38 @@ export function rollRarity(random: () => number = Math.random): RarityId {
   return RARITY_IDS[RARITY_IDS.length - 1];
 }
 
+let indexedCardsLength = -1;
+let poolByRarity = new Map<RarityId, Card[]>();
+let nonCasinoFallbackPool: Card[] = [];
+
+function ensureGachaIndex(): void {
+  if (indexedCardsLength === CARDS.length && nonCasinoFallbackPool.length > 0) return;
+
+  const nextByRarity = new Map<RarityId, Card[]>(RARITY_IDS.map((id) => [id, []]));
+  const nextFallback: Card[] = [];
+
+  for (const card of CARDS) {
+    if (card.disponible === "casino" || card.casinoExclusive) continue;
+    nextFallback.push(card);
+    nextByRarity.get(card.rarete)?.push(card);
+  }
+
+  poolByRarity = nextByRarity;
+  nonCasinoFallbackPool = nextFallback;
+  indexedCardsLength = CARDS.length;
+}
+
 /** Tire une carte aléatoire dans le catalogue en respectant la table des probabilités (hors cartes exclusives Casino). */
 export function drawGachaCard(random: () => number = Math.random): Card {
+  ensureGachaIndex();
   const rarity = rollRarity(random);
-  const pool = CARDS.filter((card) => card.rarete === rarity && card.disponible !== "casino" && !card.casinoExclusive);
-  const fallback = CARDS.filter((card) => card.disponible !== "casino" && !card.casinoExclusive);
-  const source = pool.length > 0 ? pool : fallback.length > 0 ? fallback : CARDS;
+  const pool = poolByRarity.get(rarity);
+  const source =
+    pool && pool.length > 0
+      ? pool
+      : nonCasinoFallbackPool.length > 0
+        ? nonCasinoFallbackPool
+        : CARDS;
   const index = Math.min(source.length - 1, Math.floor(random() * source.length));
   return source[index];
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatBadgeCoins, formatCoins, type Profile } from "../store/profile";
-import { getCurrentProfile, logout, PROFILE_UPDATED_EVENT, subscribeToProfile } from "../store/profileRepo";
+import { getCachedProfile, getCurrentProfile, logout, PROFILE_UPDATED_EVENT, subscribeToProfile } from "../store/profileRepo";
 import AccountModal from "./auth/AccountModal";
 import OwlLogo from "./OwlLogo";
 
@@ -33,26 +33,36 @@ export default function Header() {
   useEffect(() => {
     let active = true;
 
-    const refreshProfile = async () => {
+    const refreshProfile = async (preferCache: boolean) => {
+      if (preferCache) {
+        const cached = getCachedProfile();
+        if (cached) {
+          setProfile(cached);
+          return;
+        }
+      }
       const current = await getCurrentProfile();
       if (active) setProfile(current);
     };
 
-    void refreshProfile();
+    void refreshProfile(true);
 
-    const handleSync = () => {
-      void refreshProfile();
+    const handleStorage = () => {
+      void refreshProfile(false);
+    };
+    const handleProfileEvent = () => {
+      void refreshProfile(true);
     };
 
-    window.addEventListener("storage", handleSync);
-    window.addEventListener(PROFILE_UPDATED_EVENT, handleSync);
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener(PROFILE_UPDATED_EVENT, handleProfileEvent);
 
     return () => {
       active = false;
-      window.removeEventListener("storage", handleSync);
-      window.removeEventListener(PROFILE_UPDATED_EVENT, handleSync);
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener(PROFILE_UPDATED_EVENT, handleProfileEvent);
     };
-  }, [location.pathname]);
+  }, []);
 
   const profileId = profile?.id ?? null;
 

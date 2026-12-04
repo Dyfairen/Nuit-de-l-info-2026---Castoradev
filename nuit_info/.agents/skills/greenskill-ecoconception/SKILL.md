@@ -36,4 +36,5 @@ Ce *skill* formalise les règles d'éco-conception numérique appliquées dans l
 
 1. Lancer `npm run build` et vérifier que le chunk d'entrée `index-*.js` reste léger (< 100 ko minifié) et qu'aucun fragment de données lourd n'est chargé sur `/`.
 2. Vérifier que chaque `setInterval`, `setTimeout`, `requestAnimationFrame` et instance Three.js dispose d'un cleanup dans `useEffect`.
-3. Vérifier la prise en charge de `prefers-reduced-motion` (`src/pages/Gacha.tsx`, `src/components/Henri.tsx`).
+3. Vérifier la prise en charge de `prefers-reduced-motion` (`src/pages/Gacha.tsx`, `src/components/Henri.tsx`, `src/components/casino/CasinoScene3D.tsx`).
+4. Pour analyser ou optimiser automatiquement une portion de code (sur ce projet ou tout autre dépôt), utiliser le *skill* générique [`greenskill-analyser`](../greenskill-analyser/SKILL.md) (commande `/greenskill-analyser` ou demande *« réduis la consommation de … »*).
