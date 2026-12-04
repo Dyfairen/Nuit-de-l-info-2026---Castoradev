@@ -6,7 +6,7 @@ Application web développée par l'équipe **Les castordevs** dans le cadre de l
 
 Le projet revisite le thème national **« Musée des réussites de l'Humanité »** (inventions, découvertes, progrès sociétaux et scénarios prospectifs de **2006 à 2046**) sous la forme d'un jeu de collection **gacha à la Wikimaster** couplé à un **casino 3D interactif** :
 
-- **Catalogue de 15 000 cartes** importé depuis `Wikimaster — 10 000 innovations.xlsx`, réparti en **13 galeries** et **5 niveaux de rareté** (*Futuriste*, *Commune*, *Rare*, *Épique*, *Légendaire*).
+- **Catalogue de 15 000 cartes**, réparti en **13 galeries** et **5 niveaux de rareté** (*Futuriste*, *Commune*, *Rare*, *Épique*, *Légendaire*).
 - **Gacha gratuit du Musée (`/gacha`)** : ouverture de packs de **5 cartes**, réserve maximale de **10 tirages** avec recharge automatique de **+1 tirage toutes les 10 minutes** (vérifiée côté serveur dans les règles Firestore).
 - **Casino 3D interactif (`/casino`)** : salle en 3D temps réel (Three.js) avec déplacement à la 1re personne (`ZQSD` / flèches + souris, téléportation HUD, touche `E`) et **3 mini-jeux** :
   - **Machine à sous** et **Roulette Américaine (00)** : mises en **coins** (multiplicateurs de probabilité jusqu'à ×25 selon la mise), gains en coins et cartes bonus ;
